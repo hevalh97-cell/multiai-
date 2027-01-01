@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (body.mode === "team" && results.length > 1) {
       const combined = results.map(r => `### ${r.model}\n${r.text}`).join("\n\n");
       try {
-        const synthesis = await askOpenRouter(`You coordinate an AI team. Synthesize these responses into one clear, accurate answer. Identify disagreements and uncertainty.\n\nUser request: ${prompt}\n\nResponses:\n${combined}`, "openai/gpt-4.1", key);
+        const synthesis = await askOpenRouter(`You coordinate an AI team. Synthesize these responses into one clear, accurate answer. Identify disagreements and uncertainty.\n\nUser request: ${prompt}\n\nResponses:\n${combined}`, models[0], key);
         return NextResponse.json({ answer: synthesis, answers: [{ model: "openai/gpt-4.1 · Team synthesis", text: synthesis }] });
       } catch {
         return NextResponse.json({ answer: "The models responded, but synthesis failed. See their individual responses.", answers: results });
