@@ -78,6 +78,24 @@ export async function listIntegrations(userId: string) {
   if (error) throw new Error("Could not list integrations: " + error.message);
   return data || [];
 }
+export async function revokeIntegration(userId: string, provider: IntegrationProvider) {
+  const record = await getIntegration(userId, provider);
+  if (!record) return;
+  const token = decryptToken(record.access_token_enc);
+  try {
+    if (provider === "google") {
+      await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token }) });
+    } else if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+      await fetch("https://api.github.com/applications/" + process.env.GITHUB_CLIENT_ID + "/grant", {
+        method: "DELETE",
+        headers: { Authorization: "Basic " + Buffer.from(process.env.GITHUB_CLIENT_ID + ":" + process.env.GITHUB_CLIENT_SECRET).toString("base64"), Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ access_token: token })
+      });
+    }
+  } catch {
+    // Always remove the local encrypted credential even if provider revocation is temporarily unavailable.
+  }
+}
 export async function removeIntegration(userId: string, provider: IntegrationProvider) {
   const { error } = await admin().from("integrations").delete().eq("user_id", userId).eq("provider", provider);
   if (error) throw new Error("Could not disconnect integration: " + error.message);
