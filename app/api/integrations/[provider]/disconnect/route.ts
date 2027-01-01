@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentUser, removeIntegration, type IntegrationProvider } from "@/lib/integrations/server";
+import { currentUser, removeIntegration, revokeIntegration, type IntegrationProvider } from "@/lib/integrations/server";
 
 export async function POST(_request: Request, context: { params: Promise<{ provider: string }> }) {
   const { provider } = await context.params;
@@ -7,6 +7,7 @@ export async function POST(_request: Request, context: { params: Promise<{ provi
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   try {
+    await revokeIntegration(user.id, provider as IntegrationProvider);
     await removeIntegration(user.id, provider as IntegrationProvider);
     return NextResponse.json({ ok: true });
   } catch (error) {
