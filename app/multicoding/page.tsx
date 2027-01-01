@@ -116,7 +116,7 @@ export default function MultiCodingPage() {
   useEffect(() => {
     try {
       const keys = JSON.parse(localStorage.getItem("multiai-provider-keys") || "{}");
-      if (keys.OpenAI) setApiKey(keys.OpenAI);
+      if (keys.OpenRouter) setApiKey(keys.OpenRouter);
       const project = localStorage.getItem("multicoding-project-v2");
       if (project) {
         const parsed = JSON.parse(project);
