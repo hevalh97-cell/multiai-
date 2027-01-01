@@ -53,7 +53,7 @@ export default function Home() {
 
   return <main className="shell">
     {sidebar && <aside className="sidebar">
-      <div className="sideTop"><div className="brand"><div className="brandMark"><Sparkles size={17}/></div><span>multi<span className="brandAccent">ai</span></span></div><button className="iconBtn" onClick={() => setSidebar(false)} aria-label="Close sidebar"><Menu size={19}/></button></div>
+      <div className="sideTop"><div className="brand"><span className="brandWord">MultiAI</span></div><button className="iconBtn" onClick={() => setSidebar(false)} aria-label="Close sidebar"><Menu size={19}/></button></div>
       <button className="sideAction active" onClick={() => { setMessages([]); setChatTitle("New chat"); setError(""); }}><SquarePen size={17}/> New chat <span className="shortcut">⌘ K</span></button>
       <button className="sideAction"><Search size={17}/> Search chats</button>
       <div className="sideLabel">WORKSPACE</div>
@@ -71,11 +71,9 @@ export default function Home() {
 
       <div className="conversation">
         {messages.length === 0 ? <div className="welcome">
-          <div className="welcomeIcon"><Sparkles size={23}/></div>
-          <h1>One chat. <span>Every mind.</span></h1>
-          <p>Bring your favourite AI models together.<br/>Compare their thinking or let them collaborate.</p>
+          <h1>What can I help with?</h1>
           <div className="modeSwitch"><button className={mode === "compare" ? "selected" : ""} onClick={() => setMode("compare")}><MessageSquare size={16}/> Compare</button><button className={mode === "team" ? "selected" : ""} onClick={() => setMode("team")}><Users size={16}/> AI team</button></div>
-          <div className="suggestions">{suggestions.map(([icon,title,body]) => <button className="suggestion" key={title} onClick={() => setPrompt(body)}><span>{icon}</span><strong>{title}</strong><ArrowDown size={15}/></button>)}</div>
+          <div className="suggestions">{suggestions.map(([icon,title,body]) => <button className="suggestion" key={title} onClick={() => setPrompt(body)}><span>{icon}</span><strong>{title}</strong></button>)}</div>
         </div> : <div className="thread">{messages.map((m,i) => <div className={m.role === "user" ? "userMessage" : "assistantMessage"} key={i}>{m.role === "user" ? <><div className="userBubble">{m.text}</div></> : <><div className="assistantHead"><div className="brandMini"><Sparkles size={13}/></div><strong>{mode === "team" ? "AI team synthesis" : "Model responses"}</strong></div>{m.answers?.length ? <div className={mode === "team" ? "teamAnswer" : "answerGrid"}>{m.answers.map(a => <article className="answerCard" key={a.model}><div className="answerHead"><span className="modelDot" style={{background:modelMeta[a.model as Model]?.color || "#888"}}/><strong>{a.model}</strong><button className="iconBtn tiny" onClick={() => navigator.clipboard?.writeText(a.text)}><Copy size={14}/></button></div><p>{a.text}</p></article>)}</div> : <p className="plainAnswer">{m.text}</p>}</>}</div>)}{busy && <div className="loading"><span/><span/><span/> Asking your models…</div>}</div>}
       </div>
       <div className="composerWrap">
