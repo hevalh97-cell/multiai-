@@ -211,3 +211,38 @@ html,body,.shell{background:#090a0f}
 .authFoot{margin:0;color:#646b7a;font-size:9px;text-align:center}
 .spin{animation:authSpin 1s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}
 @media(max-width:520px){.authPage{padding:18px 14px 22px}.authCard{margin:auto 0;padding:28px 21px 23px;border-radius:19px}.authTop{padding:0 2px}.authSecure{font-size:9px}.authCard h1{font-size:23px}.authFoot{max-width:320px;line-height:1.5}}
+
+/* MultiCoding IDE extensions */
+.mcTopTitle{display:flex;align-items:center;gap:12px}
+.mcIconAction{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:transparent;color:#aab2c5}
+.mcStackSelect{max-width:180px;height:36px;border:1px solid rgba(190,200,230,.16);border-radius:9px;background:#11141d;color:#dfe4f2;padding:0 9px;font-size:10px}
+.mcRun{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #6cdbad;border-radius:10px;background:#b9f4d9;color:#092219;padding:9px 13px;font-size:11px;font-weight:750}
+.mcRun:disabled{opacity:.55}
+.mcPromptBar{display:flex;gap:10px;align-items:center;padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.06);background:#0d0f15}
+.mcPromptBar textarea{flex:1;min-width:0;resize:vertical;min-height:40px;max-height:100px;border:1px solid rgba(190,200,230,.13);border-radius:10px;background:#080a10;padding:10px 12px;color:#f2f4fb;font:11px/1.5 inherit;outline:none}
+.mcPromptBar .mcGenerate{width:auto;white-space:nowrap;margin:0;padding:12px 14px}
+.mcFilesLabel{margin-top:23px}
+.mcProjectTitle{display:flex;align-items:center;justify-content:space-between;color:#dfe3ef;font-size:11px;padding:8px 7px}
+.mcProjectTitle button{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#aeb8d3}
+.mcFileSearch{width:100%;height:31px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:#0d1018;color:#e6e9f4;padding:0 9px;font-size:10px;outline:none}
+.mcFileTree{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:40px;max-height:38vh;margin-top:8px}
+.mcTreeFile{display:flex;align-items:center;justify-content:space-between;border-radius:7px}
+.mcTreeFile.active,.mcTreeFile:hover{background:rgba(255,255,255,.07)}
+.mcTreeFile>button:first-child{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:0;background:transparent;color:#aeb6c8;text-align:left;padding:8px 7px;font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.mcTreeFile.active>button:first-child{color:#eaf0ff}
+.mcDeleteFile{display:grid;place-items:center;width:25px;height:25px;border:0;background:transparent;color:#747e93;opacity:.5}
+.mcTreeFile:hover .mcDeleteFile{opacity:1}
+.mcQuickActions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.mcQuickActions button{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.035);color:#aeb7ca;font-size:9px}
+.mcProjectSummary{display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025);color:#e6eaf5;font-size:11px}
+.mcProjectSummary small{color:#8e97aa;font-size:9px}
+.mcEditorPanel{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid rgba(190,200,230,.12);border-radius:17px;background:#0c0e14;overflow:hidden}
+.mcEditorLoading{display:grid;place-items:center;height:100%;color:#8791a6;font-size:12px}
+.mcTerminal{display:flex;flex-direction:column;flex:1;min-height:0;background:#080a10;overflow:hidden}
+.mcTerminalBar{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.08);color:#aab3c7;font-size:10px}
+.mcTerminalBar button{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#8f98ab;font-size:9px}
+.mcTerminal pre{flex:1;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;color:#b8c5d8;font:10px/1.6 ui-monospace,monospace}
+.mcEmptyPreview{display:grid;place-items:center;width:100%;height:100%;color:#677186;font-size:12px}
+.mcNewFileInput{width:100%;height:42px;border:1px solid rgba(190,200,230,.16);border-radius:10px;background:#080a10;padding:0 11px;color:#f4f5fb;font-size:12px;margin:10px 0 15px}
+@media(max-width:1050px){.mcWorkspace{grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.mcEditorPanel{grid-column:2;grid-row:1 / span 2}.mcBuilder{grid-column:1;grid-row:1 / span 2}.mcPreviewPanel{grid-column:2;grid-row:1}.mcEditorPanel{grid-column:2;grid-row:2}.mcWorkspace{grid-template-rows:1fr 1fr}}
+@media(max-width:700px){.mcPromptBar{padding:8px;gap:6px}.mcPromptBar .mcGenerate{padding:10px 9px;font-size:9px}.mcWorkspace{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(340px,48vh) minmax(360px,55vh);overflow:auto}.mcBuilder,.mcPreviewPanel,.mcEditorPanel{grid-column:1;grid-row:auto;min-height:0}.mcBuilder{max-height:300px}.mcPreviewPanel{height:auto;min-height:340px}.mcEditorPanel{height:55vh}.mcTopActions{gap:4px}.mcStackSelect{max-width:110px;font-size:9px}.mcSecondary,.mcPublish,.mcRun{padding:8px 8px;font-size:9px}.mcTopbar{padding:0 8px}.mcTopbar h1{font-size:14px}.mcEyebrow{display:none}}
