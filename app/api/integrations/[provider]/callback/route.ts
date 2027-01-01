@@ -1,13 +1,14 @@
-import { NextResponse } from "next/server";
-import { currentUser, createOAuthState, encryptToken, saveIntegration, verifyOAuthState, type IntegrationProvider } from "@/lib/integrations/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { currentUser, encryptToken, getIntegration, saveIntegration, verifyOAuthState, type IntegrationProvider } from "@/lib/integrations/server";
 
-export async function GET(request: Request, context: { params: Promise<{ provider: string }> }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ provider: string }> }) {
   const { provider } = await context.params;
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") || "";
   const user = await currentUser();
-  const verified = verifyOAuthState(state);
+  const cookieState = request.cookies.get("multiai_oauth_state")?.value || "";
+  const verified = state === cookieState ? verifyOAuthState(state) : null;
   if (!user || !verified || verified.provider !== provider || verified.userId !== user.id || !code) {
     const fail = NextResponse.redirect(new URL("/?integration=failed", url.origin));
     fail.cookies.delete("multiai_oauth_state");
@@ -34,6 +35,7 @@ export async function GET(request: Request, context: { params: Promise<{ provide
   const scopes = provider === "google"
     ? ["gmail.readonly", "drive.readonly", "calendar.readonly", "contacts.readonly"]
     : String(tokens.scope || "read:user,public_repo").split(",");
+  const previous = await getIntegration(user.id, provider as IntegrationProvider);
   await saveIntegration({
     user_id: user.id,
     provider: provider as IntegrationProvider,
@@ -41,7 +43,7 @@ export async function GET(request: Request, context: { params: Promise<{ provide
     account_name: accountName,
     scopes,
     access_token_enc: encryptToken(tokens.access_token),
-    refresh_token_enc: tokens.refresh_token ? encryptToken(tokens.refresh_token) : null,
+    refresh_token_enc: tokens.refresh_token ? encryptToken(tokens.refresh_token) : previous?.refresh_token_enc || null,
     expires_at: tokens.expires_in ? new Date(Date.now() + Number(tokens.expires_in) * 1000).toISOString() : null
   });
   const done = NextResponse.redirect(new URL("/?integration=connected", url.origin));
