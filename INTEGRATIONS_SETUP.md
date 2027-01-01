@@ -22,7 +22,7 @@ Generate secrets with `openssl rand -base64 32`. Use a separate value for each s
 
 Run `supabase/migrations/20270101000000_integrations.sql` in the Supabase SQL editor. The table stores encrypted OAuth tokens. Client roles have no table access; only the server service role can read/write it.
 
-## Google OAuth
+## OAuth callback URLs\n\nFor the production deployment, register these exact callback URLs in the provider consoles:\n\n- `https://YOUR-DOMAIN/api/integrations/google/callback`\n- `https://YOUR-DOMAIN/api/integrations/github/callback`\n\nFor local development, use `http://localhost:3000/api/integrations/google/callback` and `http://localhost:3000/api/integrations/github/callback`.\n\n## Google OAuth
 
 1. Create a Google Cloud project and OAuth consent screen.
 2. Enable Gmail API, Google Drive API, Google Calendar API and People API.
