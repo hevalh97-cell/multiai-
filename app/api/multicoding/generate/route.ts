@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const response = await fetch(isOpenAI ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions", {
       method:"POST",
       headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json",...(isOpenAI ? {} : {"HTTP-Referer":"https://multiai.app","X-Title":"MultiAI MultiCoding"})},
-      body:JSON.stringify({model:isOpenAI ? model.replace(/^openai\//,"") : model,messages:[{role:"system",content:instructions},...history,{role:"user",content:prompt}],response_format:{type:"json_object"}})
+      body:JSON.stringify({model:isOpenAI ? model.slice("openai/".length) : model,messages:[{role:"system",content:instructions},...history,{role:"user",content:prompt}],response_format:{type:"json_object"}})
     });
     const data = await response.json();
     if (!response.ok) return NextResponse.json({error:data.error?.message || "OpenRouter request failed."},{status:response.status});
