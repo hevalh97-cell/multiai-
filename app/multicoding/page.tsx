@@ -108,6 +108,8 @@ export default function MultiCodingPage() {
   const [search, setSearch] = useState("");
   const [activeProject, setActiveProject] = useState("My project");
   const [runtimeStatus, setRuntimeStatus] = useState("Not started");
+  const newFileModalRef = useRef<HTMLElement | null>(null);
+  const publishModalRef = useRef<HTMLElement | null>(null);
   const webRef = useRef<WebContainer | null>(null);
   const runProcessRef = useRef<{kill:()=>void}|null>(null);
   const stopCurrentProcess = () => { const current = runProcessRef.current as {kill:()=>void}|null; if (current) current.kill(); runProcessRef.current = null; };
@@ -115,6 +117,19 @@ export default function MultiCodingPage() {
   filesRef.current = files;
 
   useEffect(() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebar(false); }, []);
+  useEffect(() => {
+    if (!newFileOpen && !publishOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (newFileOpen && !newFileModalRef.current?.contains(target)) setNewFileOpen(false);
+      if (publishOpen && !publishModalRef.current?.contains(target)) setPublishOpen(false);
+    };
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setNewFileOpen(false); setPublishOpen(false); } };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeEscape);
+    return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", closeEscape); };
+  }, [newFileOpen, publishOpen]);
 
   useEffect(() => {
     try {
@@ -313,7 +328,7 @@ export default function MultiCodingPage() {
         </section>
       </div>
     </section>
-    {newFileOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setNewFileOpen(false)}}><section className="mcModal"><div className="mcModalHead"><div><h2>Create file</h2><p>Use paths such as src/app.js or styles.css.</p></div><button onClick={()=>setNewFileOpen(false)}><X size={18}/></button></div><input className="mcNewFileInput" value={newFileName} onChange={e=>setNewFileName(e.target.value)} placeholder="src/new-file.js"/><button className="mcPublish mcPublishFull" onClick={createFile}>Create file</button></section></div>}
-    {publishOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPublishOpen(false)}}><section className="mcModal"><div className="mcModalHead"><div><h2>Publish project</h2><p>Publishes your current project to Vercel. Build settings are selected from the project type.</p></div><button onClick={()=>setPublishOpen(false)}><X size={18}/></button></div><label className="mcField">Website name<input value={projectName} onChange={e=>setProjectName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-"))}/></label><label className="mcField">Vercel access token<input type="password" value={vercelToken} onChange={e=>setVercelToken(e.target.value)} placeholder="Vercel token"/></label><label className="mcField">Team ID (optional)<input value={teamId} onChange={e=>setTeamId(e.target.value)}/></label><button className="mcPublish mcPublishFull" disabled={runtimeBusy || !vercelToken.trim()} onClick={publish}>{runtimeBusy?<LoaderCircle className="mcSpin" size={15}/>:<Rocket size={15}/>} Deploy</button>{liveUrl && <a className="mcLiveLink" href={liveUrl} target="_blank" rel="noreferrer">{liveUrl}</a>}</section></div>}
+    {newFileOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setNewFileOpen(false)}}><section className="mcModal" ref={newFileModalRef}><div className="mcModalHead"><div><h2>Create file</h2><p>Use paths such as src/app.js or styles.css.</p></div><button onClick={()=>setNewFileOpen(false)}><X size={18}/></button></div><input className="mcNewFileInput" value={newFileName} onChange={e=>setNewFileName(e.target.value)} placeholder="src/new-file.js"/><button className="mcPublish mcPublishFull" onClick={createFile}>Create file</button></section></div>}
+    {publishOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPublishOpen(false)}}><section className="mcModal" ref={publishModalRef}><div className="mcModalHead"><div><h2>Publish project</h2><p>Publishes your current project to Vercel. Build settings are selected from the project type.</p></div><button onClick={()=>setPublishOpen(false)}><X size={18}/></button></div><label className="mcField">Website name<input value={projectName} onChange={e=>setProjectName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-"))}/></label><label className="mcField">Vercel access token<input type="password" value={vercelToken} onChange={e=>setVercelToken(e.target.value)} placeholder="Vercel token"/></label><label className="mcField">Team ID (optional)<input value={teamId} onChange={e=>setTeamId(e.target.value)}/></label><button className="mcPublish mcPublishFull" disabled={runtimeBusy || !vercelToken.trim()} onClick={publish}>{runtimeBusy?<LoaderCircle className="mcSpin" size={15}/>:<Rocket size={15}/>} Deploy</button>{liveUrl && <a className="mcLiveLink" href={liveUrl} target="_blank" rel="noreferrer">{liveUrl}</a>}</section></div>}
   </main>;
 }
