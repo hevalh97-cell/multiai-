@@ -137,7 +137,7 @@ export default function MultiCodingPage() {
   useEffect(() => {
     try {
       const keys = JSON.parse(localStorage.getItem("multiai-provider-keys") || "{}");
-      if (keys.OpenRouter) setApiKey(keys.OpenRouter);
+      if (keys.OpenAI || keys.OpenRouter) setApiKey(keys.OpenAI || keys.OpenRouter);
       const modelList = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]");
       const savedActive = localStorage.getItem("multiai-active-model") || "";
       if (Array.isArray(modelList)) { const valid = modelList.filter((item): item is string => typeof item === "string"); setAvailableModels(valid); setActiveModel(valid.includes(savedActive) ? savedActive : (valid[0] || "")); }
