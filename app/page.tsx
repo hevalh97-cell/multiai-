@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, Ellipsis, Menu, MessageSquare, Paperclip, Plus, Search, Settings2, Sparkles, SquarePen, Users, X, PanelLeftClose, PanelLeftOpen, KeyRound, Code2, Blocks, Globe, Image as ImageIcon, Mic, Shield, Bell, Database, Palette, Wrench, FileText } from "lucide-react";
 
 type Mode = "compare" | "team";
@@ -73,10 +74,10 @@ export default function Home() {
       <div className="sideLabel">WORKSPACE</div>
       <button className="sideAction"><Users size={17}/> AI team</button>
       <a className="sideAction" href="/multicoding" style={{textDecoration:"none"}}><Code2 size={17}/> MultiCoding</a>
-      <button className="sideAction" onClick={() => { setSettingsTab("models"); setSettings(true); }}><Settings2 size={17}/> Settings</button><button className="sideAction" onClick={() => { setSettingsTab("plugins"); setSettings(true); }}><Blocks size={17}/> Plugins & apps</button>
+      <button className="sideAction" onClick={() => { setSettingsTab("plugins"); setSettings(true); }}><Blocks size={17}/> Apps & tools</button>
       <div className="sideLabel recentLabel">RECENTS</div>
       {messages.length > 0 && <button className="historyItem"><MessageSquare size={15}/><span>{chatTitle}</span></button>}
-      <div className="sideBottom"><div className="profile"><div className="avatar">H</div><div><strong>My workspace</strong><small>Personal plan</small></div><Ellipsis size={18}/></div></div>
+      <div className="sideBottom"><button className="profile profileButton" onClick={() => { setSettingsTab("general"); setSettings(true); }}><div className="avatar">⚙</div><div><strong>Settings</strong><small>Preferences & account</small></div><Ellipsis size={18}/></button><Link className="profile signInProfile" href="/login"><div className="avatar signInAvatar"><Users size={16}/></div><div><strong>Log in / Sign up</strong><small>Google or email</small></div></Link></div>
     </aside>}
     <section className="main">
       <header className="topbar">
