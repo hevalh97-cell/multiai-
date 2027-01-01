@@ -17,9 +17,9 @@ const providerColor = (id: string) => {
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("compare");
-  const [models, setModels] = useState<Model[]>(["openai/gpt-4.1"]);
+  const [models, setModels] = useState<Model[]>([]);
   const [catalog, setCatalog] = useState<CatalogModel[]>([]);
-  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => setCatalog(Array.isArray(d.models) ? d.models.slice(0,40) : [])).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => { const list = Array.isArray(d.models) ? d.models.slice(0,40) : []; setCatalog(list); if (list.length) setModels(old => old.length ? old : [list[0].id]); }).catch(() => {}); }, []);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
@@ -98,7 +98,7 @@ export default function Home() {
         <div className="disclaimer">Connect OpenRouter to access 40 models. Model usage may incur charges.</div>
       </div>
     </section>
-    {settings && <div className="settingsBackdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSettings(false); }}><section className="settingsPanel"><div className="settingsHeader"><div><h2>Models & API keys</h2><p>Connect providers using your own API keys.</p></div><button className="iconBtn" onClick={() => setSettings(false)}><X size={19}/></button></div><div className="defaultModel"><strong>Model access</strong><span>40 live models · OpenRouter</span><small>One OpenRouter API key connects the model catalog. Provider availability and prices depend on your account.</small></div>
-<label className="keyField"><span><strong>OpenRouter</strong><small>{keys.OpenRouter.trim() ? "Key saved on this device" : "Required for the 40-model catalog"}</small></span><input type="password" autoComplete="off" placeholder="Paste OpenRouter API key" value={keys.OpenRouter} onChange={e => setKeys(old => ({...old,OpenRouter:e.target.value}))}/></label>{(["OpenAI","Gemini","Claude"] as Model[]).map(m => <label className="keyField" key={m}><span><strong>{m}</strong><small>{configured(m) ? "Key saved on this device" : "API key not added"}</small></span><input type="password" autoComplete="off" placeholder="Paste API key" value={keys[m]} onChange={e => setKeys(old => ({...old,[m]:e.target.value}))}/></label>)}<p className="keyNotice"><KeyRound size={14}/> Keys are stored in this browser on this device and sent with chat requests. Avoid shared devices.</p><button className="saveSettings" onClick={() => setSettings(false)}>Done</button></section></div>}
+    {settings && <div className="settingsBackdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSettings(false); }}><section className="settingsPanel"><div className="settingsHeader"><div><h2>Models & API keys</h2><p>Connect once to access the full model catalog.</p></div><button className="iconBtn" onClick={() => setSettings(false)}><X size={19}/></button></div><div className="defaultModel"><strong>Model access</strong><span>40 live models · OpenRouter</span><small>One OpenRouter API key connects the model catalog. Provider availability and prices depend on your account.</small></div>
+<label className="keyField"><span><strong>OpenRouter</strong><small>{keys.OpenRouter.trim() ? "Key saved on this device" : "Required for the 40-model catalog"}</small></span><input type="password" autoComplete="off" placeholder="Paste OpenRouter API key" value={keys.OpenRouter} onChange={e => setKeys(old => ({...old,OpenRouter:e.target.value}))}/></label>{}<p className="keyNotice"><KeyRound size={14}/> Keys are stored in this browser on this device and sent with chat requests. Avoid shared devices.</p><button className="saveSettings" onClick={() => setSettings(false)}>Done</button></section></div>}
   </main>;
 }
