@@ -271,3 +271,5 @@ html,body,.shell{background:#090a0f}
 .composer textarea{overflow-y:auto}
 
 .dropdown{max-height:72dvh;overflow:auto}
+
+@media(max-width:700px){.mcBuilder{min-height:220px;max-height:300px}}
