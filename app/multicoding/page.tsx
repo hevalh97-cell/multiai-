@@ -109,7 +109,8 @@ export default function MultiCodingPage() {
   const [activeProject, setActiveProject] = useState("My project");
   const [runtimeStatus, setRuntimeStatus] = useState("Not started");
   const webRef = useRef<WebContainer | null>(null);
-  const runProcessRef = useRef<{kill:()=>void}|null>(null);\n  const stopCurrentProcess = () => { const current = runProcessRef.current as {kill:()=>void}|null; if (current) current.kill(); runProcessRef.current = null; };
+  const runProcessRef = useRef<{kill:()=>void}|null>(null);
+  const stopCurrentProcess = () => { const current = runProcessRef.current as {kill:()=>void}|null; if (current) current.kill(); runProcessRef.current = null; };
   const filesRef = useRef(files);
   filesRef.current = files;
 
