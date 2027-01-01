@@ -109,7 +109,7 @@ export default function MultiCodingPage() {
   const [activeProject, setActiveProject] = useState("My project");
   const [runtimeStatus, setRuntimeStatus] = useState("Not started");
   const webRef = useRef<WebContainer | null>(null);
-  const runProcessRef = useRef<{kill:()=>void}|null>(null);
+  const runProcessRef = useRef<{kill:()=>void}|null>(null);\n  const stopCurrentProcess = () => { const current = runProcessRef.current as {kill:()=>void}|null; if (current) current.kill(); runProcessRef.current = null; };
   const filesRef = useRef(files);
   filesRef.current = files;
 
@@ -150,7 +150,7 @@ export default function MultiCodingPage() {
   const selectTemplate = (id: Stack) => {
     const chosen = templates.find(t => t.id === id)!;
     if (!window.confirm("Byta projektmall? Det ersätter filerna i den aktuella arbetsytan. Spara först om du vill behålla dem.")) return;
-    runProcessRef.current?.kill(); runProcessRef.current = null; setStack(id); setFiles(chosen.files); setActiveFile(chosen.entry); setPreviewUrl(""); setHtmlPreview(buildHtmlPreview(chosen.files, chosen.files["index.html"] || "")); setLogs(["Project template loaded."]); setRuntimeStatus("Not started"); setMessage(chosen.name + " project created.");
+    stopCurrentProcess(); setStack(id); setFiles(chosen.files); setActiveFile(chosen.entry); setPreviewUrl(""); setHtmlPreview(buildHtmlPreview(chosen.files, chosen.files["index.html"] || "")); setLogs(["Project template loaded."]); setRuntimeStatus("Not started"); setMessage(chosen.name + " project created.");
   };
 
   const bootRuntime = async () => {
@@ -173,7 +173,7 @@ export default function MultiCodingPage() {
     setRuntimeBusy(true); setTab("terminal"); setLogs(["Starting Node.js runtime…"]); setPreviewUrl("");
     try {
       const instance = await bootRuntime();
-      runProcessRef.current?.kill(); runProcessRef.current = null;
+      stopCurrentProcess();
       await instance.mount(buildTree(filesRef.current));
       const pkg = filesRef.current["package.json"];
       if (pkg) {
@@ -187,7 +187,7 @@ export default function MultiCodingPage() {
       const command = packageData.scripts?.dev ? ["npm", "run", "dev"] : packageData.scripts?.start ? ["npm", "start"] : ["node", filesRef.current["server.js"] ? "server.js" : activeFile];
       appendLog("$ " + command.join(" "));
       const process = await instance.spawn(command[0], command.slice(1));
-      runProcessRef.current?.kill(); runProcessRef.current = process;
+      stopCurrentProcess(); runProcessRef.current = process;
       process.output.pipeTo(new WritableStream({ write(data) { appendLog(data); } }));
       setMessage("Node.js process started. Waiting for preview if this is a web server.");
       setRuntimeStatus("Starting…");
