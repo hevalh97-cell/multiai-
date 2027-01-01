@@ -141,8 +141,6 @@ export default function MultiCodingPage() {
       const modelList = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]");
       const savedActive = localStorage.getItem("multiai-active-model") || "";
       if (Array.isArray(modelList)) { const valid = modelList.filter((item): item is string => typeof item === "string"); setAvailableModels(valid); setActiveModel(valid.includes(savedActive) ? savedActive : (valid[0] || "")); }
-      const savedConversation = localStorage.getItem("multicoding-ai-conversation-v1");
-      if (savedConversation) { const parsedHistory = JSON.parse(savedConversation); if (Array.isArray(parsedHistory)) setAiConversation(parsedHistory.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string").slice(-40)); }
       const project = localStorage.getItem("multicoding-project-v2");
       if (project) {
         const parsed = JSON.parse(project);
@@ -154,6 +152,8 @@ export default function MultiCodingPage() {
       }
     } catch { /* ignore invalid local data */ }
   }, []);
+
+  useEffect(() => { try { const savedConversation = localStorage.getItem("multicoding-ai-conversation-v1:" + activeProject); const parsedHistory = savedConversation ? JSON.parse(savedConversation) : []; setAiConversation(Array.isArray(parsedHistory) ? parsedHistory.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string").slice(-40) : []); } catch { setAiConversation([]); } }, [activeProject]);
 
   useEffect(() => {
     const current = files[activeFile];
@@ -263,7 +263,7 @@ export default function MultiCodingPage() {
       if (!data.files || typeof data.files !== "object") throw new Error("AI returned an invalid project file set.");
       setFiles(data.files); setActiveFile(Object.keys(data.files)[0] || "index.html");
       const updatedConversation = [...nextHistory, {role:"assistant" as const,content:"Updated project files: " + Object.keys(data.files).join(", ")}].slice(-40);
-      setAiConversation(updatedConversation); localStorage.setItem("multicoding-ai-conversation-v1", JSON.stringify(updatedConversation));
+      setAiConversation(updatedConversation); localStorage.setItem("multicoding-ai-conversation-v1:" + activeProject, JSON.stringify(updatedConversation));
       setMessage("AI updated your project files using " + (activeModel || "the selected model") + ". Project context is saved for the next instruction.");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Generation failed."); }
     finally { setBusy(false); }
