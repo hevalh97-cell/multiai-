@@ -50,9 +50,20 @@ const templates: Template[] = [
 const languages = ["JavaScript","TypeScript","HTML","CSS","JSON","Python","Node.js","React JSX","PHP","Java","C","C++","C#","Go","Rust","Ruby","SQL","Bash","Markdown","YAML","Vue","Svelte"];
 function languageFor(path: string) {
   const ext = path.split(".").pop()?.toLowerCase();
-  const map: Record<string,string> = {js:"javascript",jsx:"javascript",ts:"typescript",tsx:"typescript",html:"html",css:"css,json:"json",py:"python",php:"php",java:"java",c:"c",h:"c",cpp:"cpp",cc:"cpp",cs:"csharp",go:"go",rs:"rust",rb:"ruby",sql:"sql",sh:"shell",md:"markdown",yml:"yaml",yaml:"yaml",vue:"html",svelte:"html"};
+  const map: Record<string,string> = {js:"javascript",jsx:"javascript",ts:"typescript",tsx:"typescript",html:"html",css:"css",json:"json",py:"python",php:"php",java:"java",c:"c",h:"c",cpp:"cpp",cc:"cpp",cs:"csharp",go:"go",rs:"rust",rb:"ruby",sql:"sql",sh:"shell",md:"markdown",yml:"yaml",yaml:"yaml",vue:"html",svelte:"html"};
   return map[ext || ""] || "plaintext";
 }
+function buildHtmlPreview(files: ProjectFiles, source: string) {
+  let html = source || "";
+  const css = files["style.css"] || files["styles.css"] || "";
+  const js = files["script.js"] || files["main.js"] || "";
+  if (css) html = html.replace(/<link[^>]+href=["'](?:\.\/)?(?:style|styles)\.css["'][^>]*>/i, `<style>\\n${css}\\n</style>`);
+  if (js) html = html.replace(/<script[^>]+src=["'](?:\.\/)?(?:script|main)\.js["'][^>]*><\\/script>/i, `<script>\\n${js}\\n</script>`);
+  return html;
+}
+
+let webContainerPromise: Promise<WebContainer> | null = null;
+
 function buildTree(files: ProjectFiles): FileSystemTree {
   const root: Record<string, any> = {};
   for (const [path, contents] of Object.entries(files)) {
@@ -185,7 +196,7 @@ export default function MultiCodingPage() {
       const pyodideModule = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js";
       if (!(window as any).loadPyodide) {
         await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script"); script.src = pyodideModule; script.onload = () => resolve(); script.onerror = () => reject(new Error("Could not load Python runtime from CDN.")); document.head.appendChild(script);
+          const script = document.createElement("script"); script.src = pyodideModule; script.crossOrigin = "anonymous"; script.onload = () => resolve(); script.onerror = () => reject(new Error("Could not load Python runtime from CDN.")); document.head.appendChild(script);
         });
       }
       const pyodide = await (window as any).loadPyodide();
@@ -198,7 +209,7 @@ export default function MultiCodingPage() {
 
   const run = async () => {
     if (stack === "html" || activeFile.endsWith(".html")) {
-      setHtmlPreview(files["index.html"] || files[activeFile] || "");
+      setHtmlPreview(buildHtmlPreview(files, files["index.html"] || files[activeFile] || ""));
       setTab("preview"); setRuntimeStatus("Preview ready"); setMessage("HTML preview updated."); return;
     }
     if (stack === "python" || activeFile.endsWith(".py")) { await runPython(); return; }
