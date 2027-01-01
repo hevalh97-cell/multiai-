@@ -7,7 +7,7 @@ async function askModel(prompt: string, model: string, apiKeys: { OpenRouter?: s
   const key = isOpenAI ? (apiKeys.OpenAI || process.env.OPENAI_API_KEY || "") : (apiKeys.OpenRouter || process.env.OPENROUTER_API_KEY || "");
   if (!key) throw new Error(isOpenAI ? "Add an OpenAI API key in Models & API keys." : "Add an OpenRouter API key in Models & API keys.");
   const endpoint = isOpenAI ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
-  const providerModel = isOpenAI ? model.replace(/^openai\//, "") : (online ? model + ":online" : model);
+  const providerModel = isOpenAI ? model.slice("openai/".length) : (online ? model + ":online" : model);
   const r = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(isOpenAI ? {} : { "HTTP-Referer": "https://multiai.app", "X-Title": "MultiAI" }) },
@@ -37,7 +37,8 @@ export async function POST(req: Request) {
     if (body.mode === "team" && results.length > 1) {
       const combined = results.map(r => `### ${r.model}\n${r.text}`).join("\n\n");
       try {
-        const synthesisHistory = [...history, { role: "user" as const, content: `Synthesize the AI team responses to the latest request into one clear, accurate answer. Identify disagreements and uncertainty.\n\nResponses:\n${combined}` }].slice(-40);\n        const synthesis = await askModel(prompt, models[0], body.apiKeys || {}, false, synthesisHistory);
+        const synthesisHistory = [...history, { role: "user" as const, content: `Synthesize the AI team responses to the latest request into one clear, accurate answer. Identify disagreements and uncertainty.\n\nResponses:\n${combined}` }].slice(-40);
+        const synthesis = await askModel(prompt, models[0], body.apiKeys || {}, false, synthesisHistory);
         return NextResponse.json({ answer: synthesis, answers: [{ model: "AI team synthesis", text: synthesis }] });
       } catch {
         return NextResponse.json({ answer: "The models responded, but synthesis failed. See their individual responses.", answers: results });
