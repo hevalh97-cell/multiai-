@@ -40,18 +40,18 @@ async function askClaude(prompt: string) {
   return d.content?.map((p: { text?: string }) => p.text || "").join("\n") || "No response";
 }
 
-const providers: Record<Model, (prompt: string) => Promise<string>> = { OpenAI: askOpenAI, Gemini: askGemini, Claude: askClaude };
+const providers: Record<Model, (prompt: string, key?: string) => Promise<string>> = { OpenAI: askOpenAI, Gemini: askGemini, Claude: askClaude };
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json() as { prompt?: string; mode?: Mode; models?: Model[] };
+    const body = await req.json() as { prompt?: string; mode?: Mode; models?: Model[]; apiKeys?: Partial<Record<Model, string>> };
     const prompt = body.prompt?.trim();
-    const models = (body.models || []).filter((m): m is Model => m in providers);
+    const models = (body.models || []).filter((m): m is Model => m in providers);\n    const apiKeys = body.apiKeys || {};
     if (!prompt) return NextResponse.json({ error: "Write a message first." }, { status: 400 });
     if (!models.length) return NextResponse.json({ error: "Select at least one model." }, { status: 400 });
 
     const results = await Promise.all(models.map(async model => {
-      try { return { model, text: await providers[model](prompt) }; }
+      try { return { model, text: await providers[model](prompt, apiKeys[model]) }; }
       catch (e) { return { model, text: `Unavailable: ${e instanceof Error ? e.message : "Provider error"}` }; }
     }));
 
