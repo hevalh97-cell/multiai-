@@ -23,7 +23,8 @@ export default function Home() {
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [catalog, setCatalog] = useState<CatalogModel[]>([]);
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]"); if (Array.isArray(saved)) setModels(saved.filter((item): item is string => typeof item === "string")); } catch {} setModelsLoaded(true); }, []);
-  useEffect(() => { if (modelsLoaded) localStorage.setItem("multiai-selected-models", JSON.stringify(models)); }, [models, modelsLoaded]);\n  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => { const list = Array.isArray(d.models) ? d.models.slice(0,40) : []; setCatalog(list); if (list.length) setModels(old => old.length ? old : [list[0].id]); }).catch(() => {}); }, []);
+  useEffect(() => { if (modelsLoaded) localStorage.setItem("multiai-selected-models", JSON.stringify(models)); }, [models, modelsLoaded]);
+  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => { const list = Array.isArray(d.models) ? d.models.slice(0,40) : []; setCatalog(list); if (list.length) setModels(old => old.length ? old : [list[0].id]); }).catch(() => {}); }, []);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
@@ -67,9 +68,9 @@ export default function Home() {
     if (!userText || busy) return;
     const text = attachedText ? userText + "\n\nAttached file (" + attachedName + "):\n" + attachedText : userText;
     const readyModels = models.filter(configured);
-    const chatMessages = [...messages, { role: "user" as const, text }].slice(-24).map(message => ({ role: message.role, content: message.role === "assistant" ? (message.answers?.map(answer => answer.model + ": " + answer.text).join("\n\n") || message.text) : message.text }));
-    if (mode === "team" && readyModels.length < 2) { setError("AI team requires at least two selected models."); setMenu(true); return; }
+    const chatMessages = [...messages, { role: "user" as const, text }].slice(-24).map((message, index) => ({ role: message.role, content: message.role === "assistant" ? (message.answers?.map(answer => answer.model + ": " + answer.text).join("\n\n") || message.text) : (index === messages.length && customInstructions ? "User preferences: " + customInstructions + "\n\n" + message.text : message.text) }));
     if (!readyModels.length) { setError("Add an API key in Models & API keys first."); setSettings(true); return; }
+    if (mode === "team" && readyModels.length < 2) { setError("AI team requires at least two selected models."); setMenu(true); return; }
     setPrompt("");
     setError("");
     setAttachedText(""); setAttachedName("");
