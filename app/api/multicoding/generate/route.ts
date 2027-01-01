@@ -8,9 +8,9 @@ export async function POST(req: Request) {
   try {
     const body = await req.json() as { prompt?: string; apiKey?: string; model?: string; history?: {role:"user"|"assistant";content:string}[]; stack?: Stack; files?: Record<string,string> };
     const prompt = body.prompt?.trim();
-    const apiKey = body.apiKey?.trim();
     const stack = body.stack || "html";
     const model = typeof body.model === "string" && body.model.length > 0 && body.model.length < 180 ? body.model : "openai/gpt-6.2-sol";
+    const apiKey = body.apiKey?.trim() || (model.startsWith("openai/") ? process.env.OPENAI_API_KEY || "" : process.env.OPENROUTER_API_KEY || "");
     const history = Array.isArray(body.history) ? body.history.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.length <= 20000).slice(-40) : [];
     const currentFiles = body.files || {};
     if (!prompt || prompt.length > 12000) return NextResponse.json({error:"Describe what you want to build (max 12,000 characters)."}, {status:400});
