@@ -5,7 +5,9 @@ import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, E
 
 type Mode = "compare" | "team";
 type Model = "OpenAI" | "Gemini" | "Claude";
-type Keys = { OpenAI: string; Gemini: string; Claude: string };\nconst blankKeys: Keys = { OpenAI: "", Gemini: "", Claude: "" };\ntype Message = { role: "user" | "assistant"; text: string; answers?: { model: string; text: string }[] };
+type Keys = { OpenAI: string; Gemini: string; Claude: string };
+const blankKeys: Keys = { OpenAI: "", Gemini: "", Claude: "" };
+type Message = { role: "user" | "assistant"; text: string; answers?: { model: string; text: string }[] };
 
 const modelMeta: Record<Model, { sub: string; color: string }> = {
   OpenAI: { sub: "GPT-4.1", color: "#10a37f" },
@@ -15,19 +17,27 @@ const modelMeta: Record<Model, { sub: string; color: string }> = {
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("compare");
-  const [models, setModels] = useState<Model[]>(["OpenAI", "Gemini", "Claude"]);
+  const [models, setModels] = useState<Model[]>(["OpenAI"]);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sidebar, setSidebar] = useState(true);
   const [error, setError] = useState("");
-  const [chatTitle, setChatTitle] = useState("New chat");\n  const [settings, setSettings] = useState(false);\n  const [keys, setKeys] = useState<Keys>(blankKeys);\n  const [keysLoaded, setKeysLoaded] = useState(false);\n  useEffect(() => { try { const saved = localStorage.getItem("multiai-provider-keys"); if (saved) setKeys({ ...blankKeys, ...JSON.parse(saved) }); } catch {} setKeysLoaded(true); }, []);\n  useEffect(() => { if (keysLoaded) localStorage.setItem("multiai-provider-keys", JSON.stringify(keys)); }, [keys, keysLoaded]);\n  const configured = (m: Model) => Boolean(keys[m].trim());
+  const [chatTitle, setChatTitle] = useState("New chat");
+  const [settings, setSettings] = useState(false);
+  const [keys, setKeys] = useState<Keys>(blankKeys);
+  const [keysLoaded, setKeysLoaded] = useState(false);
+  useEffect(() => { try { const saved = localStorage.getItem("multiai-provider-keys"); if (saved) setKeys({ ...blankKeys, ...JSON.parse(saved) }); } catch {} setKeysLoaded(true); }, []);
+  useEffect(() => { if (keysLoaded) localStorage.setItem("multiai-provider-keys", JSON.stringify(keys)); }, [keys, keysLoaded]);
+  const configured = (m: Model) => Boolean(keys[m].trim());
 
   const toggleModel = (m: Model) => setModels(old => old.includes(m) ? old.filter(x => x !== m) : [...old, m]);
   const send = async () => {
     const text = prompt.trim();
-    if (!text || busy) return;\n    const readyModels = models.filter(configured);\n    if (!readyModels.length) { setError("Add an API key in Models & API keys first."); setSettings(true); return; }
+    if (!text || busy) return;
+    const readyModels = models.filter(configured);
+    if (!readyModels.length) { setError("Add an API key in Models & API keys first."); setSettings(true); return; }
     setPrompt("");
     setError("");
     setChatTitle(text.length > 32 ? text.slice(0, 32) + "…" : text);
