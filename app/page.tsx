@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, Ellipsis, Menu, MessageSquare, Paperclip, Plus, Search, Settings2, Sparkles, SquarePen, Users, X } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, Ellipsis, Menu, MessageSquare, Paperclip, Plus, Search, Settings2, Sparkles, SquarePen, Users, X, PanelLeftClose, PanelLeftOpen, KeyRound } from "lucide-react";
 
 type Mode = "compare" | "team";
 type Model = "OpenAI" | "Gemini" | "Claude";
-type Message = { role: "user" | "assistant"; text: string; answers?: { model: string; text: string }[] };
+type Keys = { OpenAI: string; Gemini: string; Claude: string };\nconst blankKeys: Keys = { OpenAI: "", Gemini: "", Claude: "" };\ntype Message = { role: "user" | "assistant"; text: string; answers?: { model: string; text: string }[] };
 
 const modelMeta: Record<Model, { sub: string; color: string }> = {
   OpenAI: { sub: "GPT-4.1", color: "#10a37f" },
@@ -22,19 +22,19 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   const [sidebar, setSidebar] = useState(true);
   const [error, setError] = useState("");
-  const [chatTitle, setChatTitle] = useState("New chat");
+  const [chatTitle, setChatTitle] = useState("New chat");\n  const [settings, setSettings] = useState(false);\n  const [keys, setKeys] = useState<Keys>(blankKeys);\n  const [keysLoaded, setKeysLoaded] = useState(false);\n  useEffect(() => { try { const saved = localStorage.getItem("multiai-provider-keys"); if (saved) setKeys({ ...blankKeys, ...JSON.parse(saved) }); } catch {} setKeysLoaded(true); }, []);\n  useEffect(() => { if (keysLoaded) localStorage.setItem("multiai-provider-keys", JSON.stringify(keys)); }, [keys, keysLoaded]);\n  const configured = (m: Model) => Boolean(keys[m].trim());
 
   const toggleModel = (m: Model) => setModels(old => old.includes(m) ? old.filter(x => x !== m) : [...old, m]);
   const send = async () => {
     const text = prompt.trim();
-    if (!text || busy || models.length === 0) return;
+    if (!text || busy) return;\n    const readyModels = models.filter(configured);\n    if (!readyModels.length) { setError("Add an API key in Models & API keys first."); setSettings(true); return; }
     setPrompt("");
     setError("");
     setChatTitle(text.length > 32 ? text.slice(0, 32) + "…" : text);
     setMessages(old => [...old, { role: "user", text }]);
     setBusy(true);
     try {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text, mode, models }) });
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text, mode, models: readyModels, apiKeys: keys }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
       setMessages(old => [...old, { role: "assistant", text: data.answer || "", answers: data.answers || [] }]);
@@ -53,19 +53,19 @@ export default function Home() {
 
   return <main className="shell">
     {sidebar && <aside className="sidebar">
-      <div className="sideTop"><div className="brand"><span className="brandWord">MultiAI</span></div><button className="iconBtn" onClick={() => setSidebar(false)} aria-label="Close sidebar"><Menu size={19}/></button></div>
+      <div className="sideTop"><div className="brand"><span className="brandWord">MultiAI</span></div><button className="iconBtn" onClick={() => setSidebar(false)} aria-label="Close sidebar"><PanelLeftClose size={19}/></button></div>
       <button className="sideAction active" onClick={() => { setMessages([]); setChatTitle("New chat"); setError(""); }}><SquarePen size={17}/> New chat <span className="shortcut">⌘ K</span></button>
       <button className="sideAction"><Search size={17}/> Search chats</button>
       <div className="sideLabel">WORKSPACE</div>
       <button className="sideAction"><Users size={17}/> AI team</button>
-      <button className="sideAction"><Settings2 size={17}/> Models & settings</button>
+      <button className="sideAction" onClick={() => setSettings(true)}><Settings2 size={17}/> Models & API keys</button>
       <div className="sideLabel recentLabel">RECENTS</div>
       {messages.length > 0 && <button className="historyItem"><MessageSquare size={15}/><span>{chatTitle}</span></button>}
       <div className="sideBottom"><div className="profile"><div className="avatar">H</div><div><strong>My workspace</strong><small>Personal plan</small></div><Ellipsis size={18}/></div></div>
     </aside>}
     <section className="main">
       <header className="topbar">
-        <div className="topLeft">{!sidebar && <button className="iconBtn" onClick={() => setSidebar(true)}><Menu size={19}/></button>}<button className="modelTrigger" onClick={() => setMenu(!menu)}>MultiAI <ChevronDown size={15}/></button>{menu && <div className="dropdown"><div className="dropTitle">Choose AI models</div>{(["OpenAI","Gemini","Claude"] as Model[]).map(m => <button key={m} className="modelOption" onClick={() => toggleModel(m)}><span className="modelDot" style={{background:modelMeta[m].color}}/>{m}<small>{modelMeta[m].sub}</small>{models.includes(m) && <Check size={16}/>}</button>)}<div className="dropHint">Select one or more models</div></div>}</div>
+        <div className="topLeft">{!sidebar && <button className="iconBtn" onClick={() => setSidebar(true)}><PanelLeftOpen size={19}/></button>}<button className="modelTrigger" onClick={() => setMenu(!menu)}>MultiAI <ChevronDown size={15}/></button>{menu && <div className="dropdown"><div className="dropTitle">Choose AI models</div>{(["OpenAI","Gemini","Claude"] as Model[]).map(m => <button key={m} className="modelOption" onClick={() => configured(m) && toggleModel(m)}><span className="modelDot" style={{background:modelMeta[m].color}}/>{m}<small>{configured(m) ? modelMeta[m].sub : "API key required"}</small>{models.includes(m) && <Check size={16}/>}</button>)}<div className="dropHint">Select one or more models</div></div>}</div>
         <div className="topRight"><span className="statusDot"/> <span>Multi-model workspace</span></div>
       </header>
 
@@ -79,11 +79,12 @@ export default function Home() {
       <div className="composerWrap">
         <div className="composer">
           <textarea value={prompt} onChange={e => setPrompt(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder="Message MultiAI…" rows={1}/>
-          <div className="composerBottom"><div className="composerTools"><button className="toolBtn" title="Attach file (coming soon)"><Paperclip size={17}/></button><button className="toolBtn" title="Add model" onClick={() => setMenu(true)}><CirclePlus size={17}/><span>Add model</span></button><span className="toolDivider"/><span className="selectedModels">{models.length} models selected</span></div><div className="sendTools"><button className="toolBtn voiceBtn" title="Voice (coming soon)"><AudioLines size={17}/></button><button className="sendBtn" onClick={send} disabled={!prompt.trim() || busy || models.length === 0} aria-label="Send"><ArrowUp size={18}/></button></div></div>
+          <div className="composerBottom"><div className="composerTools"><button className="toolBtn" title="Attach file (coming soon)"><Paperclip size={17}/></button><button className="toolBtn" title="Add model" onClick={() => setMenu(true)}><CirclePlus size={17}/><span>Add model</span></button><span className="toolDivider"/><span className="selectedModels">{models.filter(configured).length} connected</span></div><div className="sendTools"><button className="toolBtn voiceBtn" title="Voice (coming soon)"><AudioLines size={17}/></button><button className="sendBtn" onClick={send} disabled={!prompt.trim() || busy} aria-label="Send"><ArrowUp size={18}/></button></div></div>
         </div>
         {error && <div className="errorText">{error}</div>}
-        <div className="disclaimer">MultiAI can make mistakes. Check important information. API usage may incur provider charges.</div>
+        <div className="disclaimer">Add your own provider API keys to use AI models. API usage may incur charges.</div>
       </div>
     </section>
+    {settings && <div className="settingsBackdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSettings(false); }}><section className="settingsPanel"><div className="settingsHeader"><div><h2>Models & API keys</h2><p>Connect providers using your own API keys.</p></div><button className="iconBtn" onClick={() => setSettings(false)}><X size={19}/></button></div><div className="defaultModel"><strong>Default model</strong><span>ChatGPT · OpenAI</span><small>OpenAI API key required. ChatGPT Free cannot be embedded as a free API.</small></div>{(["OpenAI","Gemini","Claude"] as Model[]).map(m => <label className="keyField" key={m}><span><strong>{m}</strong><small>{configured(m) ? "Key saved on this device" : "API key not added"}</small></span><input type="password" autoComplete="off" placeholder="Paste API key" value={keys[m]} onChange={e => setKeys(old => ({...old,[m]:e.target.value}))}/></label>)}<p className="keyNotice"><KeyRound size={14}/> Keys are stored in this browser on this device and sent with chat requests. Avoid shared devices.</p><button className="saveSettings" onClick={() => setSettings(false)}>Done</button></section></div>}
   </main>;
 }
