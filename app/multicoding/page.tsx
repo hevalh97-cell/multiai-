@@ -113,6 +113,8 @@ export default function MultiCodingPage() {
   const filesRef = useRef(files);
   filesRef.current = files;
 
+  useEffect(() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebar(false); }, []);
+
   useEffect(() => {
     try {
       const keys = JSON.parse(localStorage.getItem("multiai-provider-keys") || "{}");
@@ -147,12 +149,14 @@ export default function MultiCodingPage() {
 
   const selectTemplate = (id: Stack) => {
     const chosen = templates.find(t => t.id === id)!;
-    runProcessRef.current?.kill(); setStack(id); setFiles(chosen.files); setActiveFile(chosen.entry); setPreviewUrl(""); setHtmlPreview(buildHtmlPreview(chosen.files, chosen.files["index.html"] || "")); setLogs(["Project template loaded."]); setRuntimeStatus("Not started"); setMessage(chosen.name + " project created.");
+    if (!window.confirm("Byta projektmall? Det ersätter filerna i den aktuella arbetsytan. Spara först om du vill behålla dem.")) return;
+    runProcessRef.current?.kill(); runProcessRef.current = null; setStack(id); setFiles(chosen.files); setActiveFile(chosen.entry); setPreviewUrl(""); setHtmlPreview(buildHtmlPreview(chosen.files, chosen.files["index.html"] || "")); setLogs(["Project template loaded."]); setRuntimeStatus("Not started"); setMessage(chosen.name + " project created.");
   };
 
   const bootRuntime = async () => {
     if (webRef.current) return webRef.current;
     setRuntimeStatus("Starting browser Node.js runtime…");
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) throw new Error("Node.js/React/Next-körning i webbläsaren stöds inte på iPhone/iPad ännu. Redigera koden här och kör den på datorn; HTML-preview fungerar på mobilen.");
     if (!(window as any).crossOriginIsolated || !(window as any).SharedArrayBuffer) {
       throw new Error("Node.js körning kräver en kompatibel desktopwebbläsare med cross-origin isolation. HTML-preview fungerar även på iPhone.");
     }
@@ -169,6 +173,7 @@ export default function MultiCodingPage() {
     setRuntimeBusy(true); setTab("terminal"); setLogs(["Starting Node.js runtime…"]); setPreviewUrl("");
     try {
       const instance = await bootRuntime();
+      runProcessRef.current?.kill(); runProcessRef.current = null;
       await instance.mount(buildTree(filesRef.current));
       const pkg = filesRef.current["package.json"];
       if (pkg) {
@@ -224,7 +229,7 @@ export default function MultiCodingPage() {
 
   const generate = async () => {
     if (!prompt.trim() || busy) return;
-    if (!apiKey.trim()) { setMessage("Add your OpenAI API key in MultiAI settings first."); return; }
+    if (!apiKey.trim()) { setMessage("Add your OpenRouter API key in MultiAI settings first."); return; }
     setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/multicoding/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,apiKey,stack,files})});
@@ -261,7 +266,7 @@ export default function MultiCodingPage() {
   const currentTemplate = templates.find(t => t.id === stack);
   return <main className="mcShell">
     {sidebar && <aside className="mcSidebar">
-      <Link href="/" className="mcBrand"><span className="mcBrandIcon"><Sparkles size={16}/></span> MultiAI</Link>
+      <div className="mcSidebarHead"><Link href="/" className="mcBrand"><span className="mcBrandIcon"><Sparkles size={16}/></span> MultiAI</Link><button className="mcIconAction mcSidebarClose" onClick={()=>setSidebar(false)} aria-label="Close sidebar"><PanelLeftClose size={17}/></button></div>
       <div className="mcNavLabel">WORKSPACE</div>
       <Link href="/" className="mcNav"><ArrowLeft size={16}/> Back to chat</Link>
       <div className="mcNav active"><Code2 size={16}/> MultiCoding</div>
@@ -271,9 +276,10 @@ export default function MultiCodingPage() {
       <div className="mcFileTree">{fileNames.map(file=><div key={file} className={activeFile===file?"mcTreeFile active":"mcTreeFile"}><button onClick={()=>setActiveFile(file)}><FileCode2 size={14}/>{file}</button><button className="mcDeleteFile" title={"Delete "+file} onClick={()=>removeFile(file)}><Trash2 size={13}/></button></div>)}</div>
       <div className="mcSidebarBottom"><div className="mcUserIcon">H</div><div><strong>My workspace</strong><small>Local project</small></div></div>
     </aside>}
+    {sidebar && <button className="mcMobileScrim" aria-label="Close sidebar" onClick={()=>setSidebar(false)}/>}
     <section className="mcMain">
       <header className="mcTopbar">
-        <div className="mcTopTitle">{!sidebar && <button className="mcIconAction" onClick={()=>setSidebar(true)} aria-label="Show sidebar"><PanelLeftOpen size={17}/></button>}<div><div className="mcEyebrow">MULTIAI WORKSPACE</div><h1><Code2 size={22}/> MultiCoding</h1></div></div>
+        <div className="mcTopTitle"><button className="mcIconAction" onClick={()=>setSidebar(v=>!v)} aria-label={sidebar?"Close sidebar":"Open sidebar"}>{sidebar?<PanelLeftClose size={17}/>:<PanelLeftOpen size={17}/>}</button><div><div className="mcEyebrow">MULTIAI WORKSPACE</div><h1><Code2 size={22}/> MultiCoding</h1></div></div>
         <div className="mcTopActions">
           <select className="mcStackSelect" value={stack} onChange={e=>selectTemplate(e.target.value as Stack)} aria-label="Project type">{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="mcSecondary" onClick={save}><Save size={15}/>{saved?"Saved":"Save"}</button>
