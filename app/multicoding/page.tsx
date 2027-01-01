@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Code2, Download, ExternalLink, FileCode2, FolderPlus, Globe, KeyRound, LoaderCircle, Monitor, Plus, Rocket, Save, Smartphone, Sparkles, SquareTerminal, Trash2, X, Play, RotateCcw, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Code2, Download, ExternalLink, FileCode2, FolderPlus, Globe, KeyRound, LoaderCircle, Monitor, Plus, Rocket, Save, Smartphone, Sparkles, SquareTerminal, Trash2, X, Play, RotateCcw, PanelLeftClose, PanelLeftOpen, Bot } from "lucide-react";
 import type { FileSystemTree, WebContainer } from "@webcontainer/api";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false, loading: () => <div className="mcEditorLoading">Loading code editor…</div> });
@@ -97,6 +97,9 @@ export default function MultiCodingPage() {
   const [device, setDevice] = useState<"desktop"|"mobile">("desktop");
   const [projectName, setProjectName] = useState("my-first-project");
   const [apiKey, setApiKey] = useState("");
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [activeModel, setActiveModel] = useState("");
+  const [aiConversation, setAiConversation] = useState<{role:"user"|"assistant";content:string}[]>([]);
   const [saved, setSaved] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [vercelToken, setVercelToken] = useState("");
@@ -135,6 +138,11 @@ export default function MultiCodingPage() {
     try {
       const keys = JSON.parse(localStorage.getItem("multiai-provider-keys") || "{}");
       if (keys.OpenRouter) setApiKey(keys.OpenRouter);
+      const modelList = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]");
+      const savedActive = localStorage.getItem("multiai-active-model") || "";
+      if (Array.isArray(modelList)) { const valid = modelList.filter((item): item is string => typeof item === "string"); setAvailableModels(valid); setActiveModel(valid.includes(savedActive) ? savedActive : (valid[0] || "")); }
+      const savedConversation = localStorage.getItem("multicoding-ai-conversation-v1");
+      if (savedConversation) { const parsedHistory = JSON.parse(savedConversation); if (Array.isArray(parsedHistory)) setAiConversation(parsedHistory.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string").slice(-40)); }
       const project = localStorage.getItem("multicoding-project-v2");
       if (project) {
         const parsed = JSON.parse(project);
@@ -248,12 +256,15 @@ export default function MultiCodingPage() {
     if (!apiKey.trim()) { setMessage("Add your OpenRouter API key in MultiAI settings first."); return; }
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/multicoding/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,apiKey,stack,files})});
+      const nextHistory = [...aiConversation, {role:"user" as const,content:prompt}].slice(-40);
+      const response = await fetch("/api/multicoding/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,apiKey,model:activeModel,history:aiConversation,stack,files})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate project.");
       if (!data.files || typeof data.files !== "object") throw new Error("AI returned an invalid project file set.");
       setFiles(data.files); setActiveFile(Object.keys(data.files)[0] || "index.html");
-      setMessage("AI updated your project files. Press Run to test it.");
+      const updatedConversation = [...nextHistory, {role:"assistant" as const,content:"Updated project files: " + Object.keys(data.files).join(", ")}].slice(-40);
+      setAiConversation(updatedConversation); localStorage.setItem("multicoding-ai-conversation-v1", JSON.stringify(updatedConversation));
+      setMessage("AI updated your project files using " + (activeModel || "the selected model") + ". Project context is saved for the next instruction.");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Generation failed."); }
     finally { setBusy(false); }
   };
@@ -298,6 +309,7 @@ export default function MultiCodingPage() {
       <header className="mcTopbar">
         <div className="mcTopTitle"><button className="mcIconAction" onClick={()=>setSidebar(v=>!v)} aria-label={sidebar?"Close sidebar":"Open sidebar"}>{sidebar?<PanelLeftClose size={17}/>:<PanelLeftOpen size={17}/>}</button><div><div className="mcEyebrow">MULTIAI WORKSPACE</div><h1><Code2 size={22}/> MultiCoding</h1></div></div>
         <div className="mcTopActions">
+          <select className="mcStackSelect" value={activeModel} onChange={e=>{setActiveModel(e.target.value);localStorage.setItem("multiai-active-model",e.target.value);}} aria-label="AI model">{availableModels.length ? availableModels.map(model=><option key={model} value={model}>{model}</option>) : <option value="">Add model in MultiAI first</option>}</select>
           <select className="mcStackSelect" value={stack} onChange={e=>selectTemplate(e.target.value as Stack)} aria-label="Project type">{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="mcSecondary" onClick={save}><Save size={15}/>{saved?"Saved":"Save"}</button>
           <button className="mcSecondary" onClick={()=>downloadFiles(files,projectName)} title="Download project as JSON"><Download size={15}/> Export JSON</button>
@@ -305,7 +317,7 @@ export default function MultiCodingPage() {
           <button className="mcPublish" onClick={()=>setPublishOpen(true)}><Rocket size={15}/> Publish</button>
         </div>
       </header>
-      <div className="mcPromptBar"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe a feature or app for the AI coding assistant…" rows={1}/><button className="mcGenerate" onClick={generate} disabled={busy || !prompt.trim()}>{busy?<LoaderCircle className="mcSpin" size={15}/>:<Sparkles size={15}/>} {busy?"Building…":"Ask AI to code"}</button></div>
+      <div className="mcPromptBar"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={activeModel ? `Ask ${activeModel} to change your project…` : "Add an AI model in MultiAI chat settings first…"} rows={1}/><button className="mcGenerate" onClick={generate} disabled={busy || !prompt.trim() || !activeModel}>{busy?<LoaderCircle className="mcSpin" size={15}/>:<Sparkles size={15}/>} {busy?"Building…":"Ask AI to code"}</button></div>
       <div className="mcWorkspace">
         <section className="mcBuilder">
           <div className="mcPanelTitle"><FileCode2 size={16}/> PROJECT EXPLORER</div>
