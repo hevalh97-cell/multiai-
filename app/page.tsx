@@ -19,9 +19,11 @@ const providerColor = (id: string) => {
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("compare");
-  const [models, setModels] = useState<Model[]>([]);\n  const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [models, setModels] = useState<Model[]>([]);
+  const [modelsLoaded, setModelsLoaded] = useState(false);
   const [catalog, setCatalog] = useState<CatalogModel[]>([]);
-  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]"); if (Array.isArray(saved)) setModels(saved.filter((item): item is string => typeof item === "string")); } catch {} setModelsLoaded(true); }, []);\n  useEffect(() => { if (modelsLoaded) localStorage.setItem("multiai-selected-models", JSON.stringify(models)); }, [models, modelsLoaded]);\n  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => { const list = Array.isArray(d.models) ? d.models.slice(0,40) : []; setCatalog(list); if (list.length) setModels(old => old.length ? old : [list[0].id]); }).catch(() => {}); }, []);
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]"); if (Array.isArray(saved)) setModels(saved.filter((item): item is string => typeof item === "string")); } catch {} setModelsLoaded(true); }, []);
+  useEffect(() => { if (modelsLoaded) localStorage.setItem("multiai-selected-models", JSON.stringify(models)); }, [models, modelsLoaded]);\n  useEffect(() => { fetch("/api/chat").then(r => r.json()).then(d => { const list = Array.isArray(d.models) ? d.models.slice(0,40) : []; setCatalog(list); if (list.length) setModels(old => old.length ? old : [list[0].id]); }).catch(() => {}); }, []);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
