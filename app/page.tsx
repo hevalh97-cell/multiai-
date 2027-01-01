@@ -45,6 +45,8 @@ export default function Home() {
   const [webSearch, setWebSearch] = useState(false);
   const [recording, setRecording] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const modelMenuRef = useRef<HTMLDivElement | null>(null);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const recognition = useRef<any>(null);
   const [customInstructions, setCustomInstructions] = useState("");
@@ -56,6 +58,19 @@ export default function Home() {
   useEffect(() => { if (!historyLoaded || !messages.length) return; const id = activeChatId || crypto.randomUUID(); if (!activeChatId) setActiveChatId(id); const entry: SavedChat = { id, title: chatTitle, messages, mode, updatedAt: Date.now() }; setHistory(old => [entry, ...old.filter(chat => chat.id !== id)].slice(0, 40)); }, [messages, chatTitle, mode, activeChatId, historyLoaded]);
   useEffect(() => { if (historyLoaded) localStorage.setItem("multiai-chat-history", JSON.stringify(history)); }, [history, historyLoaded]);
   useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
+  useEffect(() => {
+    if (!menu && !toolsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menu && !modelMenuRef.current?.contains(target)) setMenu(false);
+      if (toolsOpen && !toolsMenuRef.current?.contains(target)) setToolsOpen(false);
+    };
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(false); setToolsOpen(false); } };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeEscape);
+    return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", closeEscape); };
+  }, [menu, toolsOpen]);
   useEffect(() => { const handler = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setMessages([]); setChatTitle("New chat"); setActiveChatId(null); setError(""); setPrompt(""); setAttachedText(""); setAttachedName(""); } }; window.addEventListener("keydown", handler); return () => window.removeEventListener("keydown", handler); }, []);
   const configured = (_m: Model) => Boolean(keys.OpenRouter.trim());
   const openChat = (chat: SavedChat) => { setMessages(chat.messages); setChatTitle(chat.title); setMode(chat.mode); setActiveChatId(chat.id); setSearchOpen(false); setSearchQuery(""); setError(""); };
@@ -102,15 +117,16 @@ export default function Home() {
       <button className="sideAction" onClick={() => setSearchOpen(true)}><Search size={17}/> Search chats</button>
       <div className="sideLabel">WORKSPACE</div>
       <button className="sideAction" onClick={() => setMode("team")}><Users size={17}/> AI team</button>
-      <a className="sideAction" href="/multicoding" style={{textDecoration:"none"}}><Code2 size={17}/> MultiCoding</a>
+      <Link className="sideAction" href="/multicoding" style={{textDecoration:"none"}}><Code2 size={17}/> MultiCoding</Link>
       <button className="sideAction" onClick={() => { setSettingsTab("plugins"); setSettings(true); }}><Blocks size={17}/> Apps & tools</button>
       <div className="sideLabel recentLabel">RECENTS</div>
       {history.slice(0,8).map(chat => <button key={chat.id} className={activeChatId===chat.id?"historyItem active":"historyItem"} onClick={() => openChat(chat)}><MessageSquare size={15}/><span>{chat.title}</span></button>)}
       <div className="sideBottom"><button className="profile profileButton" onClick={() => { setSettingsTab("general"); setSettings(true); }}><div className="avatar">⚙</div><div><strong>Settings</strong><small>Preferences & account</small></div><Ellipsis size={18}/></button><Link className="profile signInProfile" href="/login"><div className="avatar signInAvatar"><Users size={16}/></div><div><strong>Log in / Sign up</strong><small>Google or email</small></div></Link></div>
     </aside>}
+    {sidebar && <button className="mobileSidebarScrim" aria-label="Close navigation" onClick={() => setSidebar(false)} />}
     <section className="main">
       <header className="topbar">
-        <div className="topLeft">{!sidebar && <button className="iconBtn" onClick={() => setSidebar(true)}><PanelLeftOpen size={19}/></button>}<button className="modelTrigger" onClick={() => setMenu(!menu)}>MultiAI <ChevronDown size={15}/></button>{menu && <div className="dropdown"><div className="dropTitle">Choose AI models</div>{catalog.map(m => <button key={m.id} className="modelOption" onClick={() => toggleModel(m.id)}><span className="modelDot" style={{background:providerColor(m.id)}}/>{m.name}<small>{m.id}</small>{models.includes(m.id) && <Check size={16}/>}</button>)}<div className="dropHint">Select from 40 models · requires OpenRouter key</div></div>}</div>
+        <div className="topLeft" ref={modelMenuRef}>{!sidebar && <button className="iconBtn" onClick={() => setSidebar(true)}><PanelLeftOpen size={19}/></button>}<button className="modelTrigger" onClick={() => { setMenu(v => !v); setToolsOpen(false); }}>MultiAI <ChevronDown size={15}/></button>{menu && <div className="dropdown"><div className="dropTitle">Choose AI models</div>{catalog.map(m => <button key={m.id} className="modelOption" onClick={() => toggleModel(m.id)}><span className="modelDot" style={{background:providerColor(m.id)}}/>{m.name}<small>{m.id}</small>{models.includes(m.id) && <Check size={16}/>}</button>)}<div className="dropHint">Select from 40 models · requires OpenRouter key</div></div>}</div>
         <div className="topRight"><span className="statusDot"/> <span>Multi-model workspace</span></div>
       </header>
 
@@ -122,9 +138,9 @@ export default function Home() {
         </div> : <div className="thread">{messages.map((m,i) => <div className={m.role === "user" ? "userMessage" : "assistantMessage"} key={i}>{m.role === "user" ? <><div className="userBubble">{m.text}</div></> : <><div className="assistantHead"><div className="brandMini"><Sparkles size={13}/></div><strong>{mode === "team" ? "AI team synthesis" : "Model responses"}</strong></div>{m.answers?.length ? <div className={mode === "team" ? "teamAnswer" : "answerGrid"}>{m.answers.map(a => <article className="answerCard" key={a.model}><div className="answerHead"><span className="modelDot" style={{background:providerColor(a.model)}}/><strong>{a.model}</strong><button className="iconBtn tiny" onClick={() => navigator.clipboard?.writeText(a.text)}><Copy size={14}/></button></div><p>{a.text}</p><button className="speakAnswer" onClick={() => { const utterance = new SpeechSynthesisUtterance(a.text); utterance.lang = "sv-SE"; window.speechSynthesis?.speak(utterance); }}>Read aloud</button></article>)}</div> : <p className="plainAnswer">{m.text}</p>}</>}</div>)}{busy && <div className="loading"><span/><span/><span/> Asking your models…</div>}<div ref={threadEndRef}/></div>}
       </div>
       <div className="composerWrap">
-        <div className="composer">
+        <div className="composer" ref={toolsMenuRef}>
           <input ref={fileInput} type="file" accept=".txt,.md,.csv,.json,.js,.jsx,.ts,.tsx,.html,.css,.py,.sql,.xml,.yaml,.yml" hidden onChange={attachFile}/><textarea value={prompt} onChange={e => { setPrompt(e.target.value); e.currentTarget.style.height = "auto"; e.currentTarget.style.height = Math.min(e.currentTarget.scrollHeight, 180) + "px"; }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder="Message MultiAI…" rows={1}/>
-          {toolsOpen && <div className="toolPicker"><button className={webSearch?"toolPickerItem active":"toolPickerItem"} onClick={() => setWebSearch(v => !v)}><Globe size={16}/><span><strong>Web search</strong><span>{webSearch?"Enabled · online search":"Search with online model"}</span></span></button><button className="toolPickerItem" onClick={() => fileInput.current?.click()}><FileText size={16}/><span><strong>Attach file</strong><span>Text, code, CSV or JSON</span></span></button><button className="toolPickerItem" onClick={toggleVoice}><Mic size={16}/><span><strong>Voice input</strong><span>{recording?"Stop recording":"Dictate a message"}</span></span></button></div>}<div className="composerBottom"><div className="composerTools"><button className="toolBtn" title="Attach file" onClick={() => fileInput.current?.click()}><Paperclip size={17}/></button><button className="toolBtn" title="Tools" onClick={() => setToolsOpen(v => !v)}><Wrench size={17}/><span>Tools</span></button><button className="toolBtn" title="Add model" onClick={() => setMenu(true)}><CirclePlus size={17}/><span>Add model</span></button><span className="toolDivider"/><span className="selectedModels">{models.length} selected</span>{webSearch && <span className="selectedModels">Web search on</span>}{attachedName && <button className="attachedFileChip" onClick={() => {setAttachedText("");setAttachedName("");}} title="Remove attachment">{attachedName} ×</button>}</div><div className="sendTools"><button className={recording?"toolBtn voiceBtn recording":"toolBtn voiceBtn"} title={recording?"Stop voice input":"Voice input"} onClick={toggleVoice}><AudioLines size={17}/></button><button className="sendBtn" onClick={send} disabled={(!prompt.trim() && !attachedText) || busy} aria-label="Send"><ArrowUp size={18}/></button></div></div>
+          {toolsOpen && <div className="toolPicker"><button className={webSearch?"toolPickerItem active":"toolPickerItem"} onClick={() => setWebSearch(v => !v)}><Globe size={16}/><span><strong>Web search</strong><span>{webSearch?"Enabled · online search":"Search with online model"}</span></span></button><button className="toolPickerItem" onClick={() => fileInput.current?.click()}><FileText size={16}/><span><strong>Attach file</strong><span>Text, code, CSV or JSON</span></span></button><button className="toolPickerItem" onClick={toggleVoice}><Mic size={16}/><span><strong>Voice input</strong><span>{recording?"Stop recording":"Dictate a message"}</span></span></button></div>}<div className="composerBottom"><div className="composerTools"><button className="toolBtn" title="Attach file" onClick={() => fileInput.current?.click()}><Paperclip size={17}/></button><button className="toolBtn" title="Tools" onClick={() => { setToolsOpen(v => !v); setMenu(false); }}><Wrench size={17}/><span>Tools</span></button><button className="toolBtn" title="Add model" onClick={() => { setMenu(true); setToolsOpen(false); }}><CirclePlus size={17}/><span>Add model</span></button><span className="toolDivider"/><span className="selectedModels">{models.length} selected</span>{webSearch && <span className="selectedModels">Web search on</span>}{attachedName && <button className="attachedFileChip" onClick={() => {setAttachedText("");setAttachedName("");}} title="Remove attachment">{attachedName} ×</button>}</div><div className="sendTools"><button className={recording?"toolBtn voiceBtn recording":"toolBtn voiceBtn"} title={recording?"Stop voice input":"Voice input"} onClick={toggleVoice}><AudioLines size={17}/></button><button className="sendBtn" onClick={send} disabled={(!prompt.trim() && !attachedText) || busy} aria-label="Send"><ArrowUp size={18}/></button></div></div>
         </div>
         {error && <div className="errorText">{error}</div>}
         <div className="disclaimer">Connect OpenRouter to access 40 models. Model usage may incur charges.</div>
