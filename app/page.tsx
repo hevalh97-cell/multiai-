@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, Ellipsis, Menu, MessageSquare, Paperclip, Plus, Search, Settings2, Sparkles, SquarePen, Users, X, PanelLeftClose, PanelLeftOpen, KeyRound } from "lucide-react";
+import { ArrowDown, ArrowUp, AudioLines, Check, ChevronDown, CirclePlus, Copy, Ellipsis, Menu, MessageSquare, Paperclip, Plus, Search, Settings2, Sparkles, SquarePen, Users, X, PanelLeftClose, PanelLeftOpen, KeyRound, Code2 } from "lucide-react";
 
 type Mode = "compare" | "team";
 type Model = "OpenAI" | "Gemini" | "Claude";
@@ -68,6 +68,7 @@ export default function Home() {
       <button className="sideAction"><Search size={17}/> Search chats</button>
       <div className="sideLabel">WORKSPACE</div>
       <button className="sideAction"><Users size={17}/> AI team</button>
+      <a className="sideAction" href="/multicoding" style={{textDecoration:"none"}}><Code2 size={17}/> MultiCoding</a>
       <button className="sideAction" onClick={() => setSettings(true)}><Settings2 size={17}/> Models & API keys</button>
       <div className="sideLabel recentLabel">RECENTS</div>
       {messages.length > 0 && <button className="historyItem"><MessageSquare size={15}/><span>{chatTitle}</span></button>}
