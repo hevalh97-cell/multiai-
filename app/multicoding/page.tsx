@@ -248,6 +248,7 @@ export default function MultiCodingPage() {
     setFiles(old => ({...old,[path]:""})); setActiveFile(path); setNewFileName(""); setNewFileOpen(false);
   };
   const removeFile = (path: string) => {
+    if (!window.confirm("Ta bort " + path + "?")) return;
     if (Object.keys(files).length <= 1) { setMessage("A project must contain at least one file."); return; }
     const next = {...files}; delete next[path]; setFiles(next); if (activeFile === path) setActiveFile(Object.keys(next)[0]);
   };
@@ -283,7 +284,7 @@ export default function MultiCodingPage() {
         <div className="mcTopActions">
           <select className="mcStackSelect" value={stack} onChange={e=>selectTemplate(e.target.value as Stack)} aria-label="Project type">{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="mcSecondary" onClick={save}><Save size={15}/>{saved?"Saved":"Save"}</button>
-          <button className="mcSecondary" onClick={()=>downloadFiles(files,projectName)}><Download size={15}/> Export</button>
+          <button className="mcSecondary" onClick={()=>downloadFiles(files,projectName)} title="Download project as JSON"><Download size={15}/> Export JSON</button>
           <button className="mcRun" onClick={run} disabled={runtimeBusy}>{runtimeBusy?<LoaderCircle className="mcSpin" size={15}/>:<Play size={15}/>} Run</button>
           <button className="mcPublish" onClick={()=>setPublishOpen(true)}><Rocket size={15}/> Publish</button>
         </div>
