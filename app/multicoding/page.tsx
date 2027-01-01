@@ -137,10 +137,14 @@ export default function MultiCodingPage() {
   useEffect(() => {
     try {
       const keys = JSON.parse(localStorage.getItem("multiai-provider-keys") || "{}");
-      if (keys.OpenAI || keys.OpenRouter) setApiKey(keys.OpenAI || keys.OpenRouter);
       const modelList = JSON.parse(localStorage.getItem("multiai-selected-models") || "[]");
-      const savedActive = localStorage.getItem("multiai-active-model") || "";
-      if (Array.isArray(modelList)) { const valid = modelList.filter((item): item is string => typeof item === "string"); setAvailableModels(valid); setActiveModel(valid.includes(savedActive) ? savedActive : (valid[0] || "")); }
+      const savedActive = localStorage.getItem("multiai-active-model") || "openai/gpt-6.2-sol";
+      const valid = Array.isArray(modelList) ? modelList.filter((item): item is string => typeof item === "string") : [];
+      if (!valid.includes("openai/gpt-6.2-sol")) valid.unshift("openai/gpt-6.2-sol");
+      setAvailableModels(valid);
+      const chosen = valid.includes(savedActive) ? savedActive : "openai/gpt-6.2-sol";
+      setActiveModel(chosen);
+      setApiKey(chosen.startsWith("openai/") ? (keys.OpenAI || "") : (keys.OpenRouter || ""));
       const project = localStorage.getItem("multicoding-project-v2");
       if (project) {
         const parsed = JSON.parse(project);
@@ -309,7 +313,7 @@ export default function MultiCodingPage() {
       <header className="mcTopbar">
         <div className="mcTopTitle"><button className="mcIconAction" onClick={()=>setSidebar(v=>!v)} aria-label={sidebar?"Close sidebar":"Open sidebar"}>{sidebar?<PanelLeftClose size={17}/>:<PanelLeftOpen size={17}/>}</button><div><div className="mcEyebrow">MULTIAI WORKSPACE</div><h1><Code2 size={22}/> MultiCoding</h1></div></div>
         <div className="mcTopActions">
-          <select className="mcStackSelect" value={activeModel} onChange={e=>{setActiveModel(e.target.value);localStorage.setItem("multiai-active-model",e.target.value);}} aria-label="AI model">{availableModels.length ? availableModels.map(model=><option key={model} value={model}>{model}</option>) : <option value="">Add model in MultiAI first</option>}</select>
+          <select className="mcStackSelect" value={activeModel} onChange={e=>{const chosen=e.target.value;setActiveModel(chosen);localStorage.setItem("multiai-active-model",chosen);try{const keys=JSON.parse(localStorage.getItem("multiai-provider-keys")||"{}");setApiKey(chosen.startsWith("openai/")?(keys.OpenAI||""):(keys.OpenRouter||""));}catch{setApiKey("");}}} aria-label="AI model">{availableModels.length ? availableModels.map(model=><option key={model} value={model}>{model}</option>) : <option value="">Add model in MultiAI first</option>}</select>
           <select className="mcStackSelect" value={stack} onChange={e=>selectTemplate(e.target.value as Stack)} aria-label="Project type">{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="mcSecondary" onClick={save}><Save size={15}/>{saved?"Saved":"Save"}</button>
           <button className="mcSecondary" onClick={()=>downloadFiles(files,projectName)} title="Download project as JSON"><Download size={15}/> Export JSON</button>
