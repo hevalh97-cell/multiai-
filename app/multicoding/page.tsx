@@ -20,17 +20,17 @@ const templates: Template[] = [
   }},
   { id: "node", name: "Node.js + Express", detail: "Backend server", entry: "server.js", files: {
     "package.json": JSON.stringify({name:"multicoding-node-app",version:"1.0.0",type:"module",scripts:{start:"node server.js",dev:"node server.js"},dependencies:{express:"^4.21.2"}},null,2),
-    "server.js": "import express from 'express';\nconst app = express();\napp.get('/', (_req, res) => res.send('<h1>Hello from Node.js + Express!</h1>'));\napp.get('/api/health', (_req, res) => res.json({ ok: true }));\napp.listen(3000, '0.0.0.0', () => console.log('Server ready on port 3000'));"
+    "server.js": "import express from 'express';\nconst app = express();\napp.get('/', (_req, res) => res.send('<h1>Hello from Node.js + Express!</h1>'));\napp.get('/api/health', (_req, res) => res.json({ ok: true }));\nif (process.env.NODE_ENV !== 'production') app.listen(Number(process.env.PORT) || 3000, '0.0.0.0', () => console.log('Server ready on port ' + (process.env.PORT || 3000)));\nexport default app;"
   }},
   { id: "react", name: "React + Vite", detail: "Frontend application", entry: "src/App.jsx", files: {
-    "package.json": JSON.stringify({name:"multicoding-react-app",version:"1.0.0",type:"module",scripts:{dev:"vite --host 0.0.0.0"},dependencies:{react:"^19.0.0","react-dom":"^19.0.0",vite:"^6.0.0"}},null,2),
+    "package.json": JSON.stringify({name:"multicoding-react-app",version:"1.0.0",type:"module",scripts:{dev:"vite --host 0.0.0.0",build:"vite build"},dependencies:{react:"^19.0.0","react-dom":"^19.0.0",vite:"^6.0.0"}},null,2),
     "index.html": "<div id=\"root\"></div><script type=\"module\" src=\"/src/main.jsx\"></script>",
     "src/main.jsx": "import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App.jsx';\nimport './style.css';\ncreateRoot(document.getElementById('root')).render(<App />);",
     "src/App.jsx": "export default function App() {\n  return <main><h1>Hello React!</h1><p>Your app is running in MultiCoding.</p><button onClick={() => alert('React works!')}>Test button</button></main>;\n}",
     "src/style.css": "body { margin: 0; font-family: system-ui; background: #101827; color: white; }\nmain { min-height: 100vh; display: grid; place-content: center; text-align: center; gap: 1rem; }\nbutton { padding: .8rem 1rem; border: 0; border-radius: 10px; cursor: pointer; }"
   }},
   { id: "next", name: "Next.js", detail: "Full-stack React app", entry: "app/page.js", files: {
-    "package.json": JSON.stringify({name:"multicoding-next-app",version:"1.0.0",scripts:{dev:"next dev -H 0.0.0.0"},dependencies:{next:"^15.1.0",react:"^19.0.0","react-dom":"^19.0.0"}},null,2),
+    "package.json": JSON.stringify({name:"multicoding-next-app",version:"1.0.0",scripts:{dev:"next dev -H 0.0.0.0",build:"next build"},dependencies:{next:"^15.1.0",react:"^19.0.0","react-dom":"^19.0.0"}},null,2),
     "app/layout.js": "export const metadata = { title: 'MultiCoding Next app' };\nexport default function RootLayout({ children }) { return <html lang=\"en\"><body>{children}</body></html>; }",
     "app/page.js": "export default function Home() { return <main style={{padding:40,fontFamily:'system-ui'}}><h1>Hello Next.js!</h1><p>Your Next.js app is running.</p></main>; }"
   }},
@@ -247,7 +247,7 @@ export default function MultiCodingPage() {
     if (Object.keys(files).some(path => path.includes("..") || path.startsWith("/"))) { setMessage("Invalid file path."); return; }
     setRuntimeBusy(true); setLiveUrl("");
     try {
-      const response = await fetch("/api/multicoding/publish", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:projectName,files,token:vercelToken,teamId:teamId.trim() || undefined})});
+      const response = await fetch("/api/multicoding/publish", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:projectName,files,stack,token:vercelToken,teamId:teamId.trim() || undefined})});
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Publish failed.");
       setLiveUrl(data.url); setMessage("Deployment created: " + data.readyState);
     } catch (e) { setMessage(e instanceof Error ? e.message : "Publish failed."); }
@@ -302,6 +302,6 @@ export default function MultiCodingPage() {
       </div>
     </section>
     {newFileOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setNewFileOpen(false)}}><section className="mcModal"><div className="mcModalHead"><div><h2>Create file</h2><p>Use paths such as src/app.js or styles.css.</p></div><button onClick={()=>setNewFileOpen(false)}><X size={18}/></button></div><input className="mcNewFileInput" value={newFileName} onChange={e=>setNewFileName(e.target.value)} placeholder="src/new-file.js"/><button className="mcPublish mcPublishFull" onClick={createFile}>Create file</button></section></div>}
-    {publishOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPublishOpen(false)}}><section className="mcModal"><div className="mcModalHead"><div><h2>Publish project</h2><p>Static HTML projects are supported by this direct publisher. Node servers need a host that runs server code.</p></div><button onClick={()=>setPublishOpen(false)}><X size={18}/></button></div><label className="mcField">Website name<input value={projectName} onChange={e=>setProjectName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-"))}/></label><label className="mcField">Vercel access token<input type="password" value={vercelToken} onChange={e=>setVercelToken(e.target.value)} placeholder="Vercel token"/></label><label className="mcField">Team ID (optional)<input value={teamId} onChange={e=>setTeamId(e.target.value)}/></label><button className="mcPublish mcPublishFull" disabled={runtimeBusy || !vercelToken.trim()} onClick={publish}>{runtimeBusy?<LoaderCircle className="mcSpin" size={15}/>:<Rocket size={15}/>} Deploy</button>{liveUrl && <a className="mcLiveLink" href={liveUrl} target="_blank" rel="noreferrer">{liveUrl}</a>}</section></div>}
+    {publishOpen && <div className="mcModalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPublishOpen(false)}}><section className="mcModal"><div className="mcModalHead"><div><h2>Publish project</h2><p>Publishes your current project to Vercel. Build settings are selected from the project type.</p></div><button onClick={()=>setPublishOpen(false)}><X size={18}/></button></div><label className="mcField">Website name<input value={projectName} onChange={e=>setProjectName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-"))}/></label><label className="mcField">Vercel access token<input type="password" value={vercelToken} onChange={e=>setVercelToken(e.target.value)} placeholder="Vercel token"/></label><label className="mcField">Team ID (optional)<input value={teamId} onChange={e=>setTeamId(e.target.value)}/></label><button className="mcPublish mcPublishFull" disabled={runtimeBusy || !vercelToken.trim()} onClick={publish}>{runtimeBusy?<LoaderCircle className="mcSpin" size={15}/>:<Rocket size={15}/>} Deploy</button>{liveUrl && <a className="mcLiveLink" href={liveUrl} target="_blank" rel="noreferrer">{liveUrl}</a>}</section></div>}
   </main>;
 }
