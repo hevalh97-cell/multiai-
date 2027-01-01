@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { currentUser, getChatIntegrationContext } from "@/lib/integrations/server";
 
 type Mode = "compare" | "team";
 
@@ -26,18 +27,23 @@ export async function POST(req: Request) {
 
     const history = Array.isArray(body.messages) ? body.messages.filter((m): m is {role:"user"|"assistant";content:string} => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length <= 20000).slice(-40) : [];
     if (!prompt) return NextResponse.json({ error: "Write a message first." }, { status: 400 });
+    const user = await currentUser();
+    const appContext = user ? await getChatIntegrationContext(user.id, prompt) : "";
+    const enrichedHistory = history.length
+      ? history.map((message, index) => index === history.length - 1 && message.role === "user" ? { ...message, content: message.content + appContext } : message)
+      : [{ role: "user" as const, content: prompt + appContext }];
 
     if (!models.length) return NextResponse.json({ error: "Select at least one model." }, { status: 400 });
 
     const results = await Promise.all(models.map(async model => {
-      try { return { model, text: await askModel(prompt, model, body.apiKeys || {}, Boolean(body.webSearch), history) }; }
+      try { return { model, text: await askModel(prompt, model, body.apiKeys || {}, Boolean(body.webSearch), enrichedHistory) }; }
       catch (e) { return { model, text: `Unavailable: ${e instanceof Error ? e.message : "Provider error"}` }; }
     }));
 
     if (body.mode === "team" && results.length > 1) {
       const combined = results.map(r => `### ${r.model}\n${r.text}`).join("\n\n");
       try {
-        const synthesisHistory = [...history, { role: "user" as const, content: `Synthesize the AI team responses to the latest request into one clear, accurate answer. Identify disagreements and uncertainty.\n\nResponses:\n${combined}` }].slice(-40);
+        const synthesisHistory = [...enrichedHistory, { role: "user" as const, content: `Synthesize the AI team responses to the latest request into one clear, accurate answer. Identify disagreements and uncertainty.\n\nResponses:\n${combined}` }].slice(-40);
         const synthesis = await askModel(prompt, models[0], body.apiKeys || {}, false, synthesisHistory);
         return NextResponse.json({ answer: synthesis, answers: [{ model: "AI team synthesis", text: synthesis }] });
       } catch {
