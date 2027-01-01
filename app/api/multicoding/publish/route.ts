@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const query = teamId ? "?teamId="+encodeURIComponent(teamId) : "";
 
     for (const [file, content] of entries) {
-      if (!file || file.startsWith("/") || file.split("/").some(part => !part || part === "..") || ["node_modules",".git"].some(part=>file.split("/").includes(part))) {
+      if (!file || file.startsWith("/") || file.split("/").some(part => !part || part === "..") || ["node_modules",".git"].some(part=>file.split("/").includes(part)) || /^\.env(?:\.|$)/i.test(file.split("/").pop() || "")) {
         return NextResponse.json({error:"Invalid file path: "+file},{status:400});
       }
       if (typeof content !== "string") return NextResponse.json({error:"Every project file must contain text."},{status:400});
