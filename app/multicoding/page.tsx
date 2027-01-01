@@ -57,8 +57,8 @@ function buildHtmlPreview(files: ProjectFiles, source: string) {
   let html = source || "";
   const css = files["style.css"] || files["styles.css"] || "";
   const js = files["script.js"] || files["main.js"] || "";
-  if (css) html = html.replace(/<link[^>]+href=["'](?:\.\/)?(?:style|styles)\.css["'][^>]*>/i, () => "<style>\\n" + css + "\\n</style>");
-  if (js) html = html.replace(/<script[^>]+src=["'](?:\.\/)?(?:script|main)\.js["'][^>]*><\/script>/i, () => "<script>\\n" + js + "\\n</script>");
+  if (css) html = html.replace(/<link[^>]+href=["'](?:\.\/)?(?:style|styles)\.css["'][^>]*>/i, () => "<style>\n" + css + "\n</style>");
+  if (js) html = html.replace(/<script[^>]+src=["'](?:\.\/)?(?:script|main)\.js["'][^>]*><\/script>/i, () => "<script>\n" + js + "\n</script>");
   return html;
 }
 
@@ -131,8 +131,8 @@ export default function MultiCodingPage() {
 
   useEffect(() => {
     const current = files[activeFile];
-    if (stack === "html" && files["index.html"]) setHtmlPreview(files["index.html"]);
-    else if (current && (activeFile.endsWith(".html"))) setHtmlPreview(current);
+    if (stack === "html" && files["index.html"]) setHtmlPreview(buildHtmlPreview(files, files["index.html"]));
+    else if (current && activeFile.endsWith(".html")) setHtmlPreview(buildHtmlPreview(files, current));
   }, [files, activeFile, stack]);
 
   const fileNames = useMemo(() => Object.keys(files).filter(name => name.toLowerCase().includes(search.toLowerCase())).sort(), [files, search]);
@@ -153,8 +153,12 @@ export default function MultiCodingPage() {
   const bootRuntime = async () => {
     if (webRef.current) return webRef.current;
     setRuntimeStatus("Starting browser Node.js runtime…");
+    if (!(window as any).crossOriginIsolated || !(window as any).SharedArrayBuffer) {
+      throw new Error("Node.js körning kräver en kompatibel desktopwebbläsare med cross-origin isolation. HTML-preview fungerar även på iPhone.");
+    }
     const { WebContainer } = await import("@webcontainer/api");
-    const instance = await WebContainer.boot();
+    webContainerPromise ||= WebContainer.boot({ forwardPreviewErrors: true });
+    const instance = await webContainerPromise;
     instance.on("server-ready", (_port, url) => { setPreviewUrl(url); setTab("preview"); setRuntimeStatus("Running"); setMessage("Development server is ready."); });
     instance.on("error", error => { setRuntimeStatus("Error"); appendLog("Runtime error: " + error.message); });
     webRef.current = instance;
