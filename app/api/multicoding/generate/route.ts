@@ -28,12 +28,12 @@ export async function POST(req: Request) {
     const instructions = `You are MultiCoding, a senior full-stack engineer. Return ONLY a valid JSON object with this exact shape: {"files":{"relative/path.ext":"complete file contents"}}. Do not wrap JSON in markdown. Do not include absolute paths, ".." path segments, binary files, node_modules, .git, or secrets. Keep each file under 150 KB and the total project under 500 KB. Include all required source, config and package files. Ensure the project runs with the selected runtime. Use responsive, accessible UI where applicable.\nSelected project type: ${stack}.\nRequirements: ${stackGuide[stack] || stackGuide.html}\nUser request: ${prompt}\nCurrent project files (update these without removing working features unless asked): ${serialized}`;
     const response = await fetch("https://api.openai.com/v1/responses", {
       method:"POST",
-      headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},
-      body:JSON.stringify({model:"gpt-4.1",input:instructions,text:{format:{type:"json_object"}}})
+      headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json","HTTP-Referer":"https://multiai.app","X-Title":"MultiAI MultiCoding"},
+      body:JSON.stringify({model:"openai/gpt-4.1",messages:[{role:"system",content:instructions}],response_format:{type:"json_object"}})
     });
     const data = await response.json();
     if (!response.ok) return NextResponse.json({error:data.error?.message || "OpenAI request failed."},{status:response.status});
-    const output = (data.output || []).flatMap((item:{content?:{type?:string;text?:string}[]})=>item.content||[]).filter((part:{type?:string})=>part.type==="output_text").map((part:{text?:string})=>part.text||"").join("\n").trim();
+    const output = data.choices?.[0]?.message?.content?.trim() || "";
     let parsed: any;
     try { parsed = JSON.parse(output); } catch { return NextResponse.json({error:"AI returned invalid project JSON. Try again."},{status:502}); }
     if (!parsed.files || typeof parsed.files !== "object" || Array.isArray(parsed.files)) return NextResponse.json({error:"AI returned an invalid project structure."},{status:502});
