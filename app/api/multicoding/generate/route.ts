@@ -10,11 +10,11 @@ export async function POST(req: Request) {
     const prompt = body.prompt?.trim();
     const apiKey = body.apiKey?.trim();
     const stack = body.stack || "html";
-    const model = typeof body.model === "string" && body.model.length > 0 && body.model.length < 180 ? body.model : "openai/gpt-4.1";
+    const model = typeof body.model === "string" && body.model.length > 0 && body.model.length < 180 ? body.model : "openai/gpt-6.2-sol";
     const history = Array.isArray(body.history) ? body.history.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.length <= 20000).slice(-40) : [];
     const currentFiles = body.files || {};
     if (!prompt || prompt.length > 12000) return NextResponse.json({error:"Describe what you want to build (max 12,000 characters)."}, {status:400});
-    if (!apiKey) return NextResponse.json({error:"OpenRouter API key is missing. Add it in MultiAI settings."}, {status:400});
+    if (!apiKey) return NextResponse.json({error:"API key is missing. Add the selected provider key in MultiAI settings."}, {status:400});
     const serialized = JSON.stringify(currentFiles);
     if (serialized.length > 500_000) return NextResponse.json({error:"Project is too large for AI editing in this version."},{status:413});
 
@@ -28,10 +28,11 @@ export async function POST(req: Request) {
       typescript: "Create a Node.js TypeScript project with package.json and index.ts."
     };
     const instructions = `You are MultiCoding, a senior full-stack engineer. Return ONLY a valid JSON object with this exact shape: {"files":{"relative/path.ext":"complete file contents"}}. Do not wrap JSON in markdown. Do not include absolute paths, ".." path segments, binary files, node_modules, .git, or secrets. Keep each file under 150 KB and the total project under 500 KB. Include all required source, config and package files. Ensure the project runs with the selected runtime. Use responsive, accessible UI where applicable.\nSelected project type: ${stack}.\nRequirements: ${stackGuide[stack] || stackGuide.html}\nUser request: ${prompt}\nCurrent project files (update these without removing working features unless asked): ${serialized}`;
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const isOpenAI = model.startsWith("openai/");
+    const response = await fetch(isOpenAI ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions", {
       method:"POST",
-      headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json","HTTP-Referer":"https://multiai.app","X-Title":"MultiAI MultiCoding"},
-      body:JSON.stringify({model,messages:[{role:"system",content:instructions},...history,{role:"user",content:prompt}],response_format:{type:"json_object"}})
+      headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json",...(isOpenAI ? {} : {"HTTP-Referer":"https://multiai.app","X-Title":"MultiAI MultiCoding"})},
+      body:JSON.stringify({model:isOpenAI ? model.replace(/^openai\\//,"") : model,messages:[{role:"system",content:instructions},...history,{role:"user",content:prompt}],response_format:{type:"json_object"}})
     });
     const data = await response.json();
     if (!response.ok) return NextResponse.json({error:data.error?.message || "OpenRouter request failed."},{status:response.status});
