@@ -19,11 +19,11 @@ export async function GET() {
   }
 }
 
-async function askOpenRouter(prompt: string, model: string, key: string) {
+async function askOpenRouter(prompt: string, model: string, key: string, online = false) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "HTTP-Referer": "https://multiai.app", "X-Title": "MultiAI" },
-    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] })
+    body: JSON.stringify({ model: online ? model + ":online" : model, messages: [{ role: "user", content: prompt }] })
   });
   const d = await r.json();
   if (!r.ok) throw new Error(d.error?.message || `OpenRouter request failed (${r.status})`);
@@ -32,7 +32,7 @@ async function askOpenRouter(prompt: string, model: string, key: string) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json() as { prompt?: string; mode?: Mode; models?: string[]; apiKeys?: { OpenRouter?: string } };
+    const body = await req.json() as { prompt?: string; mode?: Mode; models?: string[]; apiKeys?: { OpenRouter?: string }; webSearch?: boolean };
     const prompt = body.prompt?.trim();
     const models = Array.isArray(body.models) ? body.models.filter((m): m is string => typeof m === "string" && m.length > 0 && m.length < 180).slice(0, 8) : [];
     const key = body.apiKeys?.OpenRouter || process.env.OPENROUTER_API_KEY || "";
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     if (!models.length) return NextResponse.json({ error: "Select at least one model." }, { status: 400 });
 
     const results = await Promise.all(models.map(async model => {
-      try { return { model, text: await askOpenRouter(prompt, model, key) }; }
+      try { return { model, text: await askOpenRouter(prompt, model, key, Boolean(body.webSearch)) }; }
       catch (e) { return { model, text: `Unavailable: ${e instanceof Error ? e.message : "Provider error"}` }; }
     }));
 
