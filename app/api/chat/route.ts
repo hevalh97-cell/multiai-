@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const prompt = body.prompt?.trim();
     const models = Array.isArray(body.models) ? body.models.filter((m): m is string => typeof m === "string" && m.length > 0 && m.length < 180).slice(0, 8) : [];
     const key = body.apiKeys?.OpenRouter || process.env.OPENROUTER_API_KEY || "";
-    const history = Array.isArray(body.messages) ? body.messages.filter((m): m is {role:"user"|"assistant";content:string} => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length <= 20000).slice(-24) : [];
+    const history = Array.isArray(body.messages) ? body.messages.filter((m): m is {role:"user"|"assistant";content:string} => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length <= 20000).slice(-40) : [];
     if (!prompt) return NextResponse.json({ error: "Write a message first." }, { status: 400 });
     if (!key) return NextResponse.json({ error: "Add your OpenRouter API key in Models & API keys." }, { status: 400 });
     if (!models.length) return NextResponse.json({ error: "Select at least one model." }, { status: 400 });
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (body.mode === "team" && results.length > 1) {
       const combined = results.map(r => `### ${r.model}\n${r.text}`).join("\n\n");
       try {
-        const synthesis = await askOpenRouter(`You coordinate an AI team. Synthesize these responses into one clear, accurate answer. Identify disagreements and uncertainty.\n\nUser request: ${prompt}\n\nResponses:\n${combined}`, models[0], key);
+        const synthesisHistory = [...history, { role: "user" as const, content: `Synthesize the AI team responses to the latest request into one clear, accurate answer. Identify disagreements and uncertainty.\n\nResponses:\n${combined}` }].slice(-40);\n        const synthesis = await askOpenRouter(prompt, models[0], key, false, synthesisHistory);
         return NextResponse.json({ answer: synthesis, answers: [{ model: "openai/gpt-4.1 · Team synthesis", text: synthesis }] });
       } catch {
         return NextResponse.json({ answer: "The models responded, but synthesis failed. See their individual responses.", answers: results });
