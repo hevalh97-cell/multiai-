@@ -2,23 +2,6 @@ import { NextResponse } from "next/server";
 
 type Mode = "compare" | "team";
 
-export async function GET() {
-  try {
-    const response = await fetch("https://openrouter.ai/api/v1/models?limit=500&sort=most-popular", { next: { revalidate: 3600 } });
-    if (!response.ok) throw new Error("Model catalog unavailable");
-    const payload = await response.json();
-    const raw = Array.isArray(payload.data) ? payload.data : [];
-    const models = raw
-      .filter((m: any) => m?.id && m?.name && (!m?.architecture?.output_modalities || m.architecture.output_modalities.includes("text")))
-      .filter((m: any) => m?.id?.includes("/"))
-      .slice(0, 40)
-      .map((m: any) => ({ id: m.id, name: m.name }));
-    return NextResponse.json({ models });
-  } catch {
-    return NextResponse.json({ models: [], error: "Could not load live model catalog." }, { status: 502 });
-  }
-}
-
 async function askOpenRouter(prompt: string, model: string, key: string, online = false, history?: { role: "user" | "assistant"; content: string }[]) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
