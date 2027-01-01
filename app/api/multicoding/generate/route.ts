@@ -6,10 +6,12 @@ type Stack = "html" | "node" | "react" | "next" | "python" | "javascript" | "typ
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json() as { prompt?: string; apiKey?: string; stack?: Stack; files?: Record<string,string> };
+    const body = await req.json() as { prompt?: string; apiKey?: string; model?: string; history?: {role:"user"|"assistant";content:string}[]; stack?: Stack; files?: Record<string,string> };
     const prompt = body.prompt?.trim();
     const apiKey = body.apiKey?.trim();
     const stack = body.stack || "html";
+    const model = typeof body.model === "string" && body.model.length > 0 && body.model.length < 180 ? body.model : "openai/gpt-4.1";
+    const history = Array.isArray(body.history) ? body.history.filter((item): item is {role:"user"|"assistant";content:string} => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.length <= 20000).slice(-40) : [];
     const currentFiles = body.files || {};
     if (!prompt || prompt.length > 12000) return NextResponse.json({error:"Describe what you want to build (max 12,000 characters)."}, {status:400});
     if (!apiKey) return NextResponse.json({error:"OpenRouter API key is missing. Add it in MultiAI settings."}, {status:400});
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method:"POST",
       headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json","HTTP-Referer":"https://multiai.app","X-Title":"MultiAI MultiCoding"},
-      body:JSON.stringify({model:"openai/gpt-4.1",messages:[{role:"system",content:instructions}],response_format:{type:"json_object"}})
+      body:JSON.stringify({model,messages:[{role:"system",content:instructions},...history,{role:"user",content:prompt}],response_format:{type:"json_object"}})
     });
     const data = await response.json();
     if (!response.ok) return NextResponse.json({error:data.error?.message || "OpenRouter request failed."},{status:response.status});
