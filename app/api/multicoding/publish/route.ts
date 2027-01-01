@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       headers:{
         Authorization:"Bearer "+token,
         "Content-Type":"application/octet-stream",
-        "Content-Length":String(bytes.length),
+        "x-now-size":String(bytes.length),
         "x-vercel-digest":digest
       },
       body:bytes
