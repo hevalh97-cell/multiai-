@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Code2, Download, ExternalLink, FileCode2, FolderPlus, Globe, KeyRound, LoaderCircle, Monitor, Plus, Rocket, Save, Smartphone, Sparkles, SquareTerminal, Trash2, X, Play, RotateCcw, PanelLeftClose, PanelLeftOpen, Bot } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Code2, Download, ExternalLink, FileCode2, FolderPlus, Globe, KeyRound, LoaderCircle, Monitor, Plus, Rocket, Save, Smartphone, Sparkles, SquareTerminal, Trash2, X, Play, RotateCcw, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { FileSystemTree, WebContainer } from "@webcontainer/api";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false, loading: () => <div className="mcEditorLoading">Loading code editor…</div> });
