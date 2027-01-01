@@ -273,3 +273,13 @@ html,body,.shell{background:#090a0f}
 .dropdown{max-height:72dvh;overflow:auto}
 
 @media(max-width:700px){.mcBuilder{min-height:220px;max-height:300px}}
+
+/* Outside-click overlays and iOS form zoom prevention */
+.mobileSidebarScrim{display:none}
+@media(max-width:700px){
+  .mobileSidebarScrim{display:block;position:fixed;inset:0;z-index:19;border:0;background:rgba(0,0,0,.58)}
+  .sidebar{z-index:20}
+  input,textarea,select{font-size:16px!important}
+  .mcFileSearch,.mcNewFileInput,.mcField input,.mcPromptBar textarea{font-size:16px!important}
+  .authInputWrap input{font-size:16px!important}
+}
