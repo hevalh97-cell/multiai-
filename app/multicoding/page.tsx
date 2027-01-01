@@ -295,7 +295,7 @@ export default function MultiCodingPage() {
         <section className="mcBuilder">
           <div className="mcPanelTitle"><FileCode2 size={16}/> PROJECT EXPLORER</div>
           <div className="mcProjectSummary"><strong>{currentTemplate?.name || "Custom project"}</strong><small>{Object.keys(files).length} files · {runtimeStatus}</small></div>
-          <div className="mcQuickActions"><button onClick={()=>setNewFileOpen(true)}><FolderPlus size={15}/> New file</button><button onClick={save}><Save size={15}/> Save</button><button onClick={()=>{setLogs(["Runtime reset requested."]);setRuntimeStatus("Not started");}}><RotateCcw size={15}/> Reset log</button></div>
+          <div className="mcQuickActions"><button onClick={()=>setNewFileOpen(true)}><FolderPlus size={15}/> New file</button><button onClick={save}><Save size={15}/> Save</button><button onClick={()=>downloadFiles(files,projectName)}><Download size={15}/> Export JSON</button><button onClick={()=>{setLogs(["Runtime reset requested."]);setRuntimeStatus("Not started");}}><RotateCcw size={15}/> Reset log</button></div>
           <div className="mcFeatureList"><div><Check size={14}/> Multi-file projects</div><div><Check size={14}/> VS Code-style editor</div><div><Check size={14}/> Node.js / npm runtime</div><div><Check size={14}/> Python runtime</div><div><Check size={14}/> HTML live preview</div></div>
           {message && <div className="mcMessage">{message}</div>}
           {liveUrl && <a className="mcLiveLink" href={liveUrl} target="_blank" rel="noreferrer"><Globe size={15}/> Open live project <ExternalLink size={13}/></a>}
