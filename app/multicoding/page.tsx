@@ -57,8 +57,8 @@ function buildHtmlPreview(files: ProjectFiles, source: string) {
   let html = source || "";
   const css = files["style.css"] || files["styles.css"] || "";
   const js = files["script.js"] || files["main.js"] || "";
-  if (css) html = html.replace(/<link[^>]+href=["'](?:\.\/)?(?:style|styles)\.css["'][^>]*>/i, `<style>\\n${css}\\n</style>`);
-  if (js) html = html.replace(/<script[^>]+src=["'](?:\.\/)?(?:script|main)\.js["'][^>]*><\\/script>/i, `<script>\\n${js}\\n</script>`);
+  if (css) html = html.replace(/<link[^>]+href=["'](?:\.\/)?(?:style|styles)\.css["'][^>]*>/i, `<style>\n${css}\n</style>`);
+  if (js) html = html.replace(/<script[^>]+src=["'](?:\.\/)?(?:script|main)\.js["'][^>]*><\\/script>/i, `<script>\n${js}\n</script>`);
   return html;
 }
 
