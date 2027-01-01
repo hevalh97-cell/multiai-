@@ -75,6 +75,37 @@ export default function Home() {
     document.addEventListener("keydown", closeEscape);
     return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", closeEscape); };
   }, [menu, toolsOpen]);
+  useEffect(() => {
+    if (!settings || settingsTab !== "plugins") return;
+    let cancelled = false;
+    setAppsLoading(true); setAppsError("");
+    fetch("/api/integrations/status").then(async response => {
+      const data = await response.json();
+      if (!response.ok && response.status !== 401) throw new Error(data.error || "Could not load connected apps.");
+      if (!cancelled) setConnectedApps(data.integrations || []);
+    }).catch(error => { if (!cancelled) setAppsError(error instanceof Error ? error.message : "Could not load connected apps."); })
+      .finally(() => { if (!cancelled) setAppsLoading(false); });
+    return () => { cancelled = true; };
+  }, [settings, settingsTab]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("integration");
+    if (status) {
+      setError(status === "connected" ? "Integration connected successfully. Open Settings → Apps to see it." : "Integration connection failed. Check OAuth settings and try again.");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+  const disconnectApp = async (provider: string) => {
+    setAppsError("");
+    try {
+      const response = await fetch("/api/integrations/" + provider + "/disconnect", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Disconnect failed.");
+      setConnectedApps(old => old.filter(app => app.provider !== provider));
+    } catch (error) {
+      setAppsError(error instanceof Error ? error.message : "Disconnect failed.");
+    }
+  };
   useEffect(() => { const handler = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setMessages([]); setChatTitle("New chat"); setActiveChatId(null); setError(""); setPrompt(""); setAttachedText(""); setAttachedName(""); } }; window.addEventListener("keydown", handler); return () => window.removeEventListener("keydown", handler); }, []);
   const configured = (m: Model) => m.startsWith("openai/") ? true : Boolean(keys.OpenRouter.trim());
   const openChat = (chat: SavedChat) => { setMessages(chat.messages); setChatTitle(chat.title); setMode(chat.mode); setActiveChatId(chat.id); setSearchOpen(false); setSearchQuery(""); setError(""); };
