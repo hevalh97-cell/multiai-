@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Check, Code2, ExternalLink, Eye, FileCode2, Globe, KeyRound, LoaderCircle, Monitor, Rocket, Save, Smartphone, Sparkles, Terminal, X } from "lucide-react";
+import { ArrowLeft, Check, Code2, ExternalLink, Eye, FileCode2, Globe, KeyRound, LoaderCircle, Monitor, Rocket, Save, Smartphone, Sparkles, Terminal, X } from "lucide-react";
 
 const starter = `<!doctype html>
 <html lang="en">
