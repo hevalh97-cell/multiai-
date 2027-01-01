@@ -41,7 +41,8 @@ export default function Home() {
   const [attachedName, setAttachedName] = useState("");
   const [webSearch, setWebSearch] = useState(false);
   const [recording, setRecording] = useState(false);
-  const fileInput = useRef<HTMLInputElement | null>(null);\n  const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
   const recognition = useRef<any>(null);
   const [customInstructions, setCustomInstructions] = useState("");
   const [keys, setKeys] = useState<Keys>(blankKeys);
@@ -50,7 +51,8 @@ export default function Home() {
   useEffect(() => { if (keysLoaded) localStorage.setItem("multiai-provider-keys", JSON.stringify(keys)); }, [keys, keysLoaded]);
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("multiai-chat-history") || "[]"); if (Array.isArray(saved)) { setHistory(saved); if (saved[0]) { setMessages(saved[0].messages || []); setChatTitle(saved[0].title || "New chat"); setMode(saved[0].mode || "compare"); setActiveChatId(saved[0].id); } } setCustomInstructions(localStorage.getItem("multiai-custom-instructions") || ""); } catch {} setHistoryLoaded(true); }, []);
   useEffect(() => { if (!historyLoaded || !messages.length) return; const id = activeChatId || crypto.randomUUID(); if (!activeChatId) setActiveChatId(id); const entry: SavedChat = { id, title: chatTitle, messages, mode, updatedAt: Date.now() }; setHistory(old => [entry, ...old.filter(chat => chat.id !== id)].slice(0, 40)); }, [messages, chatTitle, mode, activeChatId, historyLoaded]);
-  useEffect(() => { if (historyLoaded) localStorage.setItem("multiai-chat-history", JSON.stringify(history)); }, [history, historyLoaded]);\n  useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
+  useEffect(() => { if (historyLoaded) localStorage.setItem("multiai-chat-history", JSON.stringify(history)); }, [history, historyLoaded]);
+  useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
   useEffect(() => { const handler = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setMessages([]); setChatTitle("New chat"); setActiveChatId(null); setError(""); } }; window.addEventListener("keydown", handler); return () => window.removeEventListener("keydown", handler); }, []);
   const configured = (_m: Model) => Boolean(keys.OpenRouter.trim());
   const openChat = (chat: SavedChat) => { setMessages(chat.messages); setChatTitle(chat.title); setMode(chat.mode); setActiveChatId(chat.id); setSearchOpen(false); setSearchQuery(""); setError(""); };
@@ -63,6 +65,8 @@ export default function Home() {
     if (!userText || busy) return;
     const text = attachedText ? userText + "\n\nAttached file (" + attachedName + "):\n" + attachedText : userText;
     const readyModels = models.filter(configured);
+    const chatMessages = [...messages, { role: "user" as const, text }].slice(-24).map(message => ({ role: message.role, content: message.role === "assistant" ? (message.answers?.map(answer => answer.model + ": " + answer.text).join("\n\n") || message.text) : message.text }));
+    if (mode === "team" && readyModels.length < 2) { setError("AI team requires at least two selected models."); setMenu(true); return; }
     if (!readyModels.length) { setError("Add an API key in Models & API keys first."); setSettings(true); return; }
     setPrompt("");
     setError("");
