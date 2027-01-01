@@ -161,7 +161,7 @@ export default function MultiCodingPage() {
       throw new Error("Node.js körning kräver en kompatibel desktopwebbläsare med cross-origin isolation. HTML-preview fungerar även på iPhone.");
     }
     const { WebContainer } = await import("@webcontainer/api");
-    webContainerPromise ||= WebContainer.boot({ forwardPreviewErrors: true });
+    webContainerPromise ||= WebContainer.boot({ forwardPreviewErrors: true }).catch(error => { webContainerPromise = null; throw error; });
     const instance = await webContainerPromise;
     instance.on("server-ready", (_port, url) => { setPreviewUrl(url); setTab("preview"); setRuntimeStatus("Running"); setMessage("Development server is ready."); });
     instance.on("error", error => { setRuntimeStatus("Error"); appendLog("Runtime error: " + error.message); });
