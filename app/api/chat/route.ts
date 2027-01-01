@@ -35,7 +35,8 @@ export async function POST(req: Request) {
     const body = await req.json() as { prompt?: string; mode?: Mode; models?: string[]; apiKeys?: { OpenRouter?: string }; webSearch?: boolean; messages?: {role?: string; content?: string}[] };
     const prompt = body.prompt?.trim();
     const models = Array.isArray(body.models) ? body.models.filter((m): m is string => typeof m === "string" && m.length > 0 && m.length < 180).slice(0, 8) : [];
-    const key = body.apiKeys?.OpenRouter || process.env.OPENROUTER_API_KEY || "";\n    const history = Array.isArray(body.messages) ? body.messages.filter((m): m is {role:"user"|"assistant";content:string} => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length <= 20000).slice(-24) : [];
+    const key = body.apiKeys?.OpenRouter || process.env.OPENROUTER_API_KEY || "";
+    const history = Array.isArray(body.messages) ? body.messages.filter((m): m is {role:"user"|"assistant";content:string} => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length <= 20000).slice(-24) : [];
     if (!prompt) return NextResponse.json({ error: "Write a message first." }, { status: 400 });
     if (!key) return NextResponse.json({ error: "Add your OpenRouter API key in Models & API keys." }, { status: 400 });
     if (!models.length) return NextResponse.json({ error: "Select at least one model." }, { status: 400 });
